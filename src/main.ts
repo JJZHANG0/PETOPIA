@@ -135,6 +135,7 @@ async function openScene(initial?: InitialScene) {
     }
     const assemble = () => {
       created = createViewer(canvas, {
+        canWalk: ui.canWalk,
         pick(hit) {
           if (hit.kind === 'plot') navigate('lawn', hit.id)
           else if(hit.kind==='landmark')visitLandmark(hit.id)

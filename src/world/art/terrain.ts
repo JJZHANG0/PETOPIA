@@ -1,17 +1,9 @@
 import * as THREE from 'three'
+import { islandProfile, edgeHeight } from '../ground-shapes'
 import { Workshop, buffered, randomSequence } from './workshop'
 
 export interface Island {
   x: number; z: number; rx: number; rz: number; y: number; depth: number; seed: number
-}
-
-export function islandProfile(angle: number, seed: number) {
-  return 1 + .035 * Math.sin(3 * angle + seed) + .043 * Math.cos(5 * angle + seed)
-    + .022 * Math.sin(9 * angle + seed / 2)
-}
-
-export function edgeHeight(angle:number,seed:number) {
-  return .36*Math.sin(3*angle+seed)+.18*Math.sin(8*angle+seed)+.09*Math.cos(13*angle+seed)
 }
 
 export function island(w: Workshop, group: THREE.Group, land: Island) {

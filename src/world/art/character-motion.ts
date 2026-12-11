@@ -176,6 +176,26 @@ function crouch(t: number): Pose {
   return pose
 }
 
+/** The cast moves the model root ballistically. Only the skeleton tucks in the air. */
+export function visitorJump(seconds: number) {
+  return bake('Jump', seconds, 'Pelvis', t => {
+    const pose = standing()
+    const tuck = ease(t, 0, .34) * (1 - ease(t, .54, .92))
+    const reach = ease(t, 0, .20) * (1 - ease(t, .66, 1))
+    pose.angles.Chest = [-.11 * tuck, .035 * tuck, 0]
+    pose.angles.Head = [.065 * tuck, 0, 0]
+    for (const side of sides) {
+      const leading = side === 'L'
+      pose.angles['Hip' + side][0] += (leading ? .80 : .47) * tuck
+      pose.angles['Knee' + side][0] -= (leading ? 1.04 : .91) * tuck
+      pose.angles['Ankle' + side][0] += .19 * tuck
+      pose.angles['Shoulder' + side] = [(.42 + (leading ? .16 : 0)) * reach, 0, (leading ? -.36 : .36) * reach]
+      pose.angles['Elbow' + side][0] += .40 * tuck
+    }
+    return pose
+  })
+}
+
 function corgi(t: number, walking: boolean): Pose {
   const p = cycle * t, wave = Math.sin(p)
   const pose: Pose = {

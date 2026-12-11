@@ -1,7 +1,8 @@
 import { sitePath } from '../../site-path'
 import * as T from 'three'
 import { Workshop, buffered } from './workshop'
-import { islandProfile, edgeHeight, type Island } from './terrain'
+import type { Island } from './terrain'
+import { islandProfile, edgeHeight } from '../ground-shapes'
 
 export function limestone(w:Workshop) {
   // The painting supplies the mineral shades. Square, repeating texture space

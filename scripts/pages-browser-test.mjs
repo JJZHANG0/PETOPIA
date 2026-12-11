@@ -5,6 +5,7 @@ import { readFile, realpath } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { observeGardenPlayer, checkPlayerControls, checkWalkAfterTravel } from './player-browser-checks.mjs'
 
 const prefix = '/PETOPIA/'
 const dist = await realpath(process.argv[2] || fileURLToPath(new URL('../dist-pages', import.meta.url)))
@@ -113,12 +114,14 @@ async function visitLawns(page, base) {
     await page.click('.top-nav [data-cmd=explore]')
     await page.locator('.atlas-row[data-cmd='+stage+']').click()
     await page.waitForURL(base+'#/'+stage)
+    await checkWalkAfterTravel(page)
     await page.click('[data-cmd=introduction]')
     const images = page.locator('.island-panorama img, .landmark-grid img')
     await images.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())))
     await page.click('.side-panel [data-cmd=lawn]')
     const lawn = stage==='cemetery'?'lawn':stage+'/lawn'
     await page.waitForURL(base+'#/'+lawn)
+    await checkWalkAfterTravel(page)
     await page.locator('.destination-card').click()
     await page.locator('.plot-cell').first().waitFor()
     assert.equal(await page.locator('.plot-cell').count(),25)
@@ -128,6 +131,10 @@ async function visitLawns(page, base) {
 async function createMemorial(page) {
   await page.locator('.plot-cell:not(.occupied)').first().click()
   await page.click('[data-cmd=begin]')
+  const nameField = page.locator('input[name=name]')
+  await nameField.focus()
+  await page.keyboard.type('wasd ')
+  assert.equal(await nameField.inputValue(),'wasd ', 'Movement keys must work as text inside garden forms')
   await page.fill('input[name=name]','星星')
   await page.fill('textarea[name=tribute]','谢谢你陪我看云。')
   await page.locator('input[name=portrait]').setInputFiles(fixture)
@@ -172,8 +179,11 @@ try {
   })
   const owner = await browser.newContext({viewport:{width:1366,height:820},reducedMotion:'reduce'})
   await watch(owner,origin)
+  await observeGardenPlayer(owner)
   const page = await owner.newPage()
   await firstVisit(page,base)
+  await checkPlayerControls(page)
+  console.log('Passed camera-relative WASD, normalized diagonal speed, follow camera, jumping and panel keyboard focus')
   await studio(page,base)
   console.log('Passed project-site opening, WebGL view, studio entry and return, animations and GLB download')
   await visitLawns(page,base)

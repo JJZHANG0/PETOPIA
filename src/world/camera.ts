@@ -16,6 +16,7 @@ export class GardenCamera {
   private plot?: Plot
   private landmark?: Landmark
   private subject?: Object3D
+  private visitorFeet?: Vector3
   private lastSubject = new Vector3()
   private delta = new Vector3()
   private narrow = false
@@ -71,7 +72,7 @@ export class GardenCamera {
     const narrow = this.camera.aspect < 0.9
     if (narrow !== this.narrow) {
       this.narrow = narrow
-      this.focus(this.stage,this.plot,true,this.island,this.landmark,this.subject)
+      if (!this.visitorFeet) this.focus(this.stage,this.plot,true,this.island,this.landmark,this.subject)
     }
   }
 
@@ -91,6 +92,8 @@ export class GardenCamera {
   }
 
   focus(stage: Stage, plot?: Plot, instant = false, island: IslandId = this.island, landmark?:Landmark, subject?:Object3D) {
+    this.visitorFeet = undefined
+    this.controls.enablePan = true
     this.stage = stage
     this.island = island
     this.landmark=landmark
@@ -102,6 +105,22 @@ export class GardenCamera {
     this.camera.aspect = this.aspect
     this.camera.updateProjectionMatrix()
     this.move(this.view(), instant)
+  }
+
+  get followingVisitor() { return !!this.visitorFeet }
+
+  followVisitor(feet: Vector3) {
+    if (this.visitorFeet) return
+    const bearing = this.controls.getAzimuthalAngle()
+    const distance = this.narrow ? 5.4 : 4.5
+    const target = feet.clone()
+    target.y += .95
+    const eye = target.clone().add(vector(Math.sin(bearing) * distance, 1.55, Math.cos(bearing) * distance))
+    this.subject = undefined
+    this.visitorFeet = feet
+    this.lastSubject.copy(feet)
+    this.controls.enablePan = false
+    this.move({eye, target}, false, 320)
   }
 
   command(action: CameraCommand) {
@@ -116,14 +135,24 @@ export class GardenCamera {
     this.move({ target, eye: offset.add(target) }, false, 260)
   }
 
-  update(now: number) {
-    if(this.subject){
-      this.subject.getWorldPosition(this.delta)
-      this.delta.sub(this.lastSubject);this.lastSubject.add(this.delta)
-      if(this.flight){
-        this.flight.to.eye.add(this.delta);this.flight.to.target.add(this.delta)
-      }else{
-        this.camera.position.add(this.delta);this.controls.target.add(this.delta)
+  update(now: number, dt: number) {
+    if (this.visitorFeet || this.subject) {
+      if (this.visitorFeet) this.delta.copy(this.visitorFeet)
+      else this.subject?.getWorldPosition(this.delta)
+      this.delta.sub(this.lastSubject)
+      // Let the visitor rise within the frame while the camera eases over changes in height.
+      if (this.visitorFeet) this.delta.y *= 1 - Math.exp(-3.5 * dt)
+      this.lastSubject.add(this.delta)
+      if (this.flight) {
+        if (this.visitorFeet) {
+          this.flight.from.eye.add(this.delta)
+          this.flight.from.target.add(this.delta)
+        }
+        this.flight.to.eye.add(this.delta)
+        this.flight.to.target.add(this.delta)
+      } else {
+        this.camera.position.add(this.delta)
+        this.controls.target.add(this.delta)
       }
     }
     if (this.flight) {

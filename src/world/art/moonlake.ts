@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bankHeight as ground, shore } from '../ground-shapes'
 import { Workshop, buffered, randomSequence, type Point } from './workshop'
 import { CloudArchitecture } from './cloud-architecture'
 import { cloudPlanting } from './cloud-planting'
@@ -10,21 +11,6 @@ import { moonWoods } from './moonlake-woods'
 import { moonManor } from './moonlake-manor'
 
 const tau=2*Math.PI
-
-function shore(a:number,offset:number):Point {
-  const wave=1+.025*Math.cos(a*5+.3)+.014*Math.sin(a*9)
-  return [2+Math.cos(a)*(25*wave+offset), .52, -10+Math.sin(a)*(23*wave+offset)]
-}
-
-// The western terrace is an actual lawn site, aligned to the application plot grid.
-function ground(x:number,z:number,offset:number) {
-  if(offset<0)return .49+offset*1.05
-  const inland=Math.max(0,offset-3)
-  const slope=.52+Math.min(1.8,inland*.10)*(1+.28*Math.sin(x*.29+z*.24))
-  const manor=4.18*Math.exp(-Math.pow((x+15.6)/12.2,2)-Math.pow((z+38.5)/8.1,2))
-  const lawn=Math.max(Math.abs(x+30)-7.9,Math.abs(z+6)-7.9)
-  return T.MathUtils.lerp(1.75,slope+manor,T.MathUtils.smoothstep(lawn,0,2.9))
-}
 
 function banks(w:Workshop,g:T.Group) {
   const cols=156,rings=[-1.3,-.55,-.05,.30,1.0,2.25,3.5,5.2,7.1,9.3,12,15.4,19,23,28]

@@ -7,13 +7,15 @@ import { skyTexture, skyLight, cloudBanks } from './sky'
 import { findLandmark } from './landmarks'
 import { memorialLens } from './memorial-lens'
 import { lawnOrigins } from './places'
-import type { VisitorStyle } from './art/cast'
+import { loadCast, type VisitorStyle } from './art/cast'
+import { visitorInput } from './visitor-input'
 import type { IslandId, Plot, Stage } from '../types'
 
 type Pick = { kind: 'entrance' | 'plaza' | 'lawn' } | { kind: 'plot'; id: string } | {kind:'landmark'; id:string}
 interface Handlers {
   pick(hit: Pick): void
   fail(): void
+  canWalk(): boolean
 }
 
 export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
@@ -60,6 +62,13 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   let down: { x: number; y: number; id: number } | undefined
   const listeners = new AbortController()
   const listen = { signal: listeners.signal }
+  const visitors = new T.Group()
+  visitors.name = '园区访客'
+  scene.add(visitors)
+  let style: VisitorStyle = 'female'
+  let party: ReturnType<typeof loadCast> | undefined
+  const input = visitorInput(canvas, () => visitors.visible && !document.hidden &&
+    !canvas.closest('[inert]') && handlers.canWalk(), listeners.signal)
   const hovered = new T.Mesh(new T.RingGeometry(1.20, 1.26, 56), new T.MeshBasicMaterial({ color: 0xffe2a4, transparent: true, opacity: 0.87, depthWrite: false, side: T.DoubleSide }))
   hovered.rotation.x = -Math.PI / 2
   hovered.visible = false
@@ -107,6 +116,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     }
   }
   canvas.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0 && handlers.canWalk()) canvas.focus({preventScroll:true})
     down = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY, id: event.pointerId } : undefined
     hovered.visible = false
   }, listen)
@@ -144,9 +154,19 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let nextFrame = 0
+  let previousFrame = 0
   function draw(now: number) {
+    const dt = previousFrame ? Math.min(.1, Math.max(0, (now - previousFrame) / 1000)) : 0
+    previousFrame = now
+    if (party && visitors.visible) {
+      if (!handlers.canWalk()) input.clear()
+      const direction = input.direction(camera.controls.getAzimuthalAngle())
+      const jump = input.takeJump()
+      if (jump || direction.lengthSq()) camera.followVisitor(party.position)
+      party.update(dt, direction, jump)
+    }
     env.active?.update(motion.matches ? 0 : now / 1000)
-    camera.update(now)
+    camera.update(now, dt)
     if(hasMemorialFocus && canvas.clientWidth>=700 && renderer.extensions.has('EXT_color_buffer_float'))
       portrait.draw(scene,camera.camera,camera.camera.position.distanceTo(camera.controls.target))
     else renderer.render(scene,camera.camera)
@@ -174,6 +194,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       plots.select(data.find(p => p.id === selected))
     },
     focus(next: Stage, id: string | null, instant = false, activeIsland:IslandId = 'cloud-garden', landmarkId?:string|null) {
+      const keepFollowing = camera.followingVisitor && stage === next && island === activeIsland && !id && !landmarkId
       island=activeIsland
       const changed=env.show(next,island)
       const night=env.active?.key==='moonlake'
@@ -203,13 +224,25 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       plots?.select(plot)
       hovered.visible = false
       const landmark=stage==='lawn'||env.active?.key==='public'?undefined:findLandmark(island,landmarkId)
-      camera.focus(stage,plot,instant||changed,island,landmark,landmark?env.active?.follows?.get(landmark.id):undefined)
+      visitors.visible = !id && !landmark
+      if (visitors.visible) {
+        party ??= loadCast(visitors, style, () => {renderer.shadowMap.needsUpdate = true}, () => data)
+        party.stage(stage, island)
+      }
+      if (!keepFollowing) {
+        input.clear()
+        camera.focus(stage,plot,instant||changed,island,landmark,landmark?env.active?.follows?.get(landmark.id):undefined)
+      }
     },
-    visitor(style:VisitorStyle){env.style(style)},
+    visitor(nextStyle:VisitorStyle){
+      style=nextStyle
+      party?.style(style)
+    },
     camera(action: CameraCommand) { camera.command(action) },
     dispose() {
       renderer.setAnimationLoop(null)
       listeners.abort()
+      party?.dispose()
       size.disconnect()
       portrait.dispose()
       camera.dispose()

@@ -1,3 +1,4 @@
+import { cloudMainland } from '../ground-shapes'
 import { sitePath } from '../../site-path'
 import * as T from 'three'
 import { Workshop, buffered, randomSequence, type Point } from './workshop'
@@ -60,7 +61,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const pathStone=w.material(new T.MeshStandardMaterial({map:pavingMap,bumpMap:pavingHeight,bumpScale:.033,roughness:.85,vertexColors:true,side:T.DoubleSide}))
   const walk=(points:Point[],width:number)=>flagstones(w,road,points,width,pathStone)
   const levels:Island[]=[
-    {x:-4.9,z:-6,rx:16.0,rz:24.4,y:-.20,depth:14,seed:185},
+    cloudMainland,
     {x:17.2,z:-32.0,rx:13.1,rz:9.4,y:7.53,depth:16,seed:61},
     {x:29.5,z:-12.4,rx:5.4,rz:14.7,y:3.98,depth:12,seed:96},
     {x:-11.3,z:-24.8,rx:7.6,rz:6.8,y:3.20,depth:10,seed:191},
