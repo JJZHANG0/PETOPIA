@@ -1,0 +1,151 @@
+import { sitePath } from '../../site-path'
+import * as T from 'three'
+import { Workshop, buffered, randomSequence, type Point } from './workshop'
+import type { Island } from './terrain'
+import { cloudLand, limestone } from './cloud-rock'
+import { CloudArchitecture } from './cloud-architecture'
+import { cloudWater, waterShelves } from './cloud-water'
+import { cloudPlanting } from './cloud-planting'
+
+const tau=Math.PI*2
+const pavingColors=['#d8bf9c','#e3ceae','#e9d6b5','#d6c5a8','#decaab','#e5d5b7']
+
+// Offset the joints on alternate rows; each face follows the path curvature.
+function flagstones(w:Workshop,g:T.Group,route:Point[],width:number,mat:T.Material) {
+  const curve=new T.CatmullRomCurve3(route.map(p=>new T.Vector3(...p)),false,'centripetal')
+  const rows=Math.ceil(curve.getLength()/.94),columns=Math.max(2,Math.round(width/.93))
+  const p:number[]=[],c:number[]=[],uv:number[]=[],idx:number[]=[]
+  const rng=randomSequence(415+Math.floor(curve.getLength()))
+  function vertex(t:number,d:number,color:T.Color) {
+    const center=curve.getPointAt(t), dir=curve.getTangentAt(t)
+    const along=Math.hypot(dir.x,dir.z)
+    const x=center.x+dir.z/along*d,z=center.z-dir.x/along*d
+    p.push(x,center.y,z);c.push(color.r,color.g,color.b);uv.push(x*.34,z*.34)
+  }
+  for(let j=0;j<rows;j++){
+    const start=(j+.014)/rows,end=(j+.986)/rows
+    const divisions=[0]
+    for(let i=j%2?.5:1;i<columns;i++)divisions.push(i/columns)
+    divisions.push(1)
+    for(let i=1;i<divisions.length;i++){
+      const left=(divisions[i-1]-.5)*width+.011,right=(divisions[i]-.5)*width-.011,k=p.length/3
+      const color=new T.Color(pavingColors[Math.floor(rng()*pavingColors.length)])
+      vertex(start,left,color);vertex(start,right,color);vertex(end,right,color);vertex(end,left,color)
+      idx.push(k,k+1,k+2,k,k+2,k+3)
+    }
+  }
+  // Some paths run north and some south; tangent-based winding remains consistent.
+  const mesh=new T.Mesh(w.geometry(buffered(p,idx,c,uv)),mat)
+  mesh.receiveShadow=true;g.add(mesh)
+}
+
+function staircase(w:Workshop,g:T.Group,x:number,z:number,y:number,width:number,steps:number,dh:number,run:number) {
+  for(let i=0;i<steps;i++){
+    const h=(i+1)*dh
+    w.put(g,w.box,w.stone,pavingColors[i%6],[x,y+h*.5,z-i*run],[width,h,run+.015])
+    w.put(g,w.box,w.stone,'#f0dcba',[x,y+h-.037,z-i*run+.008],[width+.05,.077,run+.076])
+  }
+}
+
+export function buildCloudIsle(w:Workshop,parent:T.Group) {
+  const terraces=w.group('Cloud Garden Isle terrain',parent)
+  const road=w.group('Promenade and stairs',parent)
+  const arch=new CloudArchitecture(w,parent),green=cloudPlanting(w,parent)
+  const rng=randomSequence(71224)
+  const loader=new T.TextureLoader()
+  const pavingMap=w.texture(loader.load(sitePath('assets/stone/promenade.webp')))
+  const pavingHeight=w.texture(loader.load(sitePath('assets/stone/promenade-height.webp')))
+  for(const map of [pavingMap,pavingHeight]){map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8}
+  pavingMap.colorSpace=T.SRGBColorSpace
+  const pathStone=w.material(new T.MeshStandardMaterial({map:pavingMap,bumpMap:pavingHeight,bumpScale:.033,roughness:.85,vertexColors:true,side:T.DoubleSide}))
+  const walk=(points:Point[],width:number)=>flagstones(w,road,points,width,pathStone)
+  const levels:Island[]=[
+    {x:-4.9,z:-6,rx:16.0,rz:24.4,y:-.20,depth:14,seed:185},
+    {x:17.2,z:-32.0,rx:13.1,rz:9.4,y:7.53,depth:16,seed:61},
+    {x:29.5,z:-12.4,rx:5.4,rz:14.7,y:3.98,depth:12,seed:96},
+    {x:-11.3,z:-24.8,rx:7.6,rz:6.8,y:3.20,depth:10,seed:191},
+    {x:-37,z:-39,rx:7.5,rz:5.7,y:1.5,depth:7,seed:111},
+    {x:49,z:-49,rx:11,rz:6.2,y:7.4,depth:10,seed:37},
+  ]
+  const rock=limestone(w)
+  levels.forEach(land=>cloudLand(w,terraces,land,rock))
+  const animateWater=cloudWater(w,terraces,rock)
+
+  arch.rotunda(17.4,7.65,-28.7)
+  staircase(w,road,17.4,-23.70,7.44,3.65,5,.17,.39)
+  arch.bridge([-8.6,3.32,-23.8],[8.1,3.32,-23.8],4,2.44)
+  arch.bridge([27.1,3.98,-8.5],[28.2,3.98,2.1],3,2.08)
+  arch.railing([23.4,7.54,-22.6],[27.6,7.54,-25.8])
+  arch.railing([9.3,4.56,-14.9],[13.9,4.56,-14.9])
+
+  const west:Point[]=[[-9.1,-.11,13.6],[-9.2,-.13,9.3],[-10,-.13,5.08],
+    [-11,-.13,.85],[-11.7,-.13,-3.38],[-12,-.13,-7.60],[-11.9,-.13,-11.9],[-11.5,-.13,-16.2]]
+  const east:Point[]=[[27.6,4.05,-3.6],[28.4,4.05,-7.8],[29.0,4.05,-12.0],[29.2,4.05,-16.2],[29.0,4.05,-20.4]]
+  const rear:Point[]=[[-16.0,3.24,-25],[-12.7,3.24,-26.6],[-9.1,3.24,-27.6],[-5.4,3.24,-27.9]]
+  for(const [points,h,d] of [[west,3.30,.61],[east,2.69,.46],[rear,2.51,.44]] as const){
+    arch.arcade(points,h,d)
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],top=a[1]+h+Math.hypot(a[0]-b[0],a[2]-b[2])/2.3*1.23+.21
+      green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
+    }
+  }
+  const mainWalk:Point[]=[[-4.9,-.095,17],[-5.8,-.065,12.5],[-5.6,-.075,8.0],[-3.5,-.075,4.5],[0,-.075,2.1],[4.5,-.075,2.2],[8.4,-.075,1.1]]
+  walk(mainWalk,3.0)
+  const overlook:Point[]=[[.72,-.081,13.65],[3.02,-.078,10.76],[5.48,-.078,8.14],[7.49,-.075,5.04],[8.5,-.072,1.45]]
+  walk(overlook,2.70)
+  const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[5.04,-.13,2.51]]
+  arch.arcade(loggia,2.92,.49,'Cloud promenade loggia')
+  for(let i=1;i<loggia.length;i++){
+    const a=loggia[i-1],b=loggia[i],top=2.79+Math.hypot(b[0]-a[0],b[2]-a[2])/2.3*1.23+.20
+    green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
+    green.border([a[0]-.27,-.12,a[2]],[b[0]-.27,-.12,b[2]],6,.42,1.18)
+  }
+  arch.bench(4.16,-.10,4.68,1.26)
+  for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
+    green.shrub(x,-.10,z,s,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
+  }
+  for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
+  walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
+  walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
+  for(const [x,z,yaw] of [[-8.25,8.4,1.29],[-9.70,.4,1.3],[-10.1,-8.1,1.49],[-8.35,13.3,1.7]])arch.bench(x,-.11,z,yaw)
+  for(const [x,y,z,s] of [[-7.7,0,10.8,1.28],[-8.3,0,4.1,1.25],[7.9,.01,.45,1.38],
+    [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]){
+    arch.urn(x,y,z,s);green.shrub(x,y+.78*s,z,s*1.12,true)
+  }
+
+  // Keep the 5×5 lawn clear; borders follow the outer edges of its walkways.
+  green.border([-10.15,-.13,-16],[-10.15,-.13,-.5],20,.38,1.1)
+  green.border([9.86,-.13,-15.7],[9.93,-.13,1.5],21,.45,1.12)
+  green.border([-7.47,-.13,-17.6],[7.48,-.13,-17.6],19,.52,.95)
+  for(const [a,b,s] of [
+    [[-7.22,-.13,16],[-7.56,-.13,8.2],1.40],[[-3.25,-.13,16],[-3.78,-.13,8.8],1.46],
+    [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-7.69,-.13,7],[-5.78,-.13,3.56],1.03],
+    [[1.3,-.13,4.05],[7.5,-.13,3.72],1.31]
+  ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
+  for(const [j,s] of waterShelves.entries()){
+    for(const side of [-1,1]){
+      const off=side*(s.stream*.5+.72)
+      green.border([s.x+off,s.y+.04,s.z-1.12],[s.x+off*1.08,s.y+.04,s.z-s.length*.74],9,.75,1.27)
+      const x=s.x+side*(s.stream*.5+1.65)
+      green.border([x,s.y+.08,s.z-.63],[s.x+side*s.width*.36,s.y+.08,s.z-1.30],5,.5,.85)
+      if(j<4)green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
+    }
+  }
+
+  for(const [i,land] of levels.entries()){
+    const n=[31,22,17,9,6,13][i]
+    for(let j=0;j<n;j++){
+      const a=(j+rng()*.47)/n*tau,r=.68+rng()*.19
+      const x=land.x+Math.cos(a)*land.rx*r,z=land.z+Math.sin(a)*land.rz*r
+      if(i===0 && ((x>-12.2&&x<9.7&&z>-18.5) || (x>5&&z>-18)))continue
+      if(i===1 && z>-25.8 && x>12.5 && x<22.9)continue
+      if(i===2 && x<30 && z>-21.5)continue
+      green.cypress(x,land.y,z,(i<=2?3.4:2.85)+rng()*3.7)
+      if(j%3===0)green.shrub(x+.45,land.y,z-.4,1.7,true)
+    }
+  }
+  for(const [x,y,z,h,pink] of [[-14.5,-.17,8,6.9,0],[-14.3,-.16,-9.2,6.3,0],
+    [-12.5,-.17,14.3,7.3,0],[25.6,7.53,-30.0,4.9,1],[30.1,3.99,-13,5.6,0],
+    [-14.6,3.2,-24.6,3.9,1]])green.tree(x,y,z,h,!!pink)
+  return {update(elapsed:number){animateWater(elapsed)}}
+}

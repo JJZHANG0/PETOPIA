@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f5ed">
+  <link rel="icon" href="%BASE_URL%favicon.svg">
+  <title>访客造型室 · PETOPIA</title>
+</head>
+<body>
+  <header><a href="%BASE_URL%#/public" class="wordmark">PETOPIA</a><a class="return" href="%BASE_URL%#/public">返回公共广场 ↗</a></header>
+  <main>
+    <section class="stage" aria-label="角色三维预览">
+      <canvas aria-label="拖动旋转角色，滚轮或双指缩放"></canvas>
+      <div class="views" role="group" aria-label="观察角度">
+        <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="back">背面</button><button data-view="face">面部</button>
+      </div>
+      <p class="status" role="status">正在载入角色…</p>
+    </section>
+    <aside>
+      <p class="kicker">PETOPIA · 角色图鉴</p><h1>访客造型室</h1>
+      <div class="figures" role="group" aria-label="访客形象"><button data-figure="female">女访客</button><button data-figure="male">男访客</button></div>
+      <figure><img id="reference" alt=""><figcaption>原画局部 <span>公共广场 · 2.1.1</span></figcaption></figure>
+      <section class="motion"><h2>动作</h2><div class="clips" role="group" aria-label="骨骼动作"></div>
+        <div class="playback"><button id="play" aria-label="暂停动作">暂停</button><input type="range" min="0" max="1000" value="0" id="time" aria-label="动作进度"><output id="timecode">0.00 s</output></div>
+      </section>
+      <footer><label><input type="checkbox" id="rig"> 显示骨骼</label><a id="download" download>下载 GLB ↓</a></footer>
+    </aside>
+  </main>
+  <script type="module" src="./src/character-studio.ts"></script>
+</body>
+</html>

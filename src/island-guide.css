@@ -1,0 +1,71 @@
+.garden-ui:is([data-panel="explore"],[data-panel="introduction"]) .side-panel { width: min(535px, 48vw); padding: 17px 23px 20px }
+.atlas-map { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1.89; margin: 14px 0 19px; border-radius: 9px; border: 1px solid #c0d0bc; background: radial-gradient(ellipse at 55% 55%, #86bdaf 0%, #81b8bd 37%, #d9e5dd 86%); }
+.atlas-map::before { position:absolute; content:''; inset:0; background: repeating-radial-gradient(ellipse at 47% 55%,transparent 0px,transparent 18px,#e6f3df45 19px,transparent 20px); z-index:-1 }
+.atlas-map > img { display: block; width: 100%; height: 100%; object-fit: fill; filter: drop-shadow(0 4px 5px #345d4833) }
+.atlas-pin { position: absolute; display: flex; align-items: end; justify-content: center; padding: 0 0 2%; touch-action: manipulation; }
+.atlas-pin > span { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; color: #2b4435; border: 1px solid #9f997a; border-radius: 999px; background: #fffbea; padding: 4px 7px; font-size: clamp(10px,1vw,12px); font-weight: 650; line-height: 1.25; box-shadow: 0 2px 6px #32463240; transition: background-color .18s }
+.atlas-pin .icon { width: 10px; height: 10px }
+.atlas-pin:hover > span,.atlas-pin:focus-visible > span { background:#2c4f3b;color:#fffcdf }
+.atlas-pin:focus-visible { outline-offset: -2px; border-radius: 12px }
+.atlas-cloud-garden { left: 33%; top: 1%; width: 33%; height: 35% }
+.atlas-moonlake { left: .8%; top: 31%; width: 30%; height: 32% }
+.atlas-petopia-city { right:.8%; top: 23%; width: 31%; height: 41% }
+.atlas-public { left: 33%; top: 43%; width: 34%; height: 42% }
+.atlas-section,.capacity-title,.atlas-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.atlas-section { margin: 16px 0 8px }
+.atlas-section h3,.capacity-title h3 { margin:0; font:600 16px/1.4 var(--serif); letter-spacing:.04em }
+.atlas-section > span,.capacity-title > span { color:#52644f; font-size:11px }
+.island-directory.atlas-directory { display:grid; gap:0; border-top:1px solid var(--line) }
+.atlas-directory .atlas-row { display:grid; grid-template-columns:55px minmax(0,1fr) auto 12px; align-items:center; gap:11px; padding:9px 1px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; text-align:left }
+.atlas-directory .atlas-row:hover { background:#ecefdf }
+.atlas-directory .atlas-row img { object-fit:cover; border-radius:5px; width:55px; height:43px }
+.atlas-row > span:nth-child(2) { display:grid; gap:2px }
+.atlas-directory .atlas-row strong { font:600 16px/1.3 var(--serif) }
+.atlas-directory .atlas-row small { font:italic 12px/1.2 Georgia,serif; color:#60715b }
+.atlas-directory .atlas-row .atlas-count { display:block; color:#63705c; font:14px/1.2 Georgia,serif; font-variant-numeric:tabular-nums }
+.atlas-directory .atlas-count > span { display:inline }
+.atlas-count b { font-size:18px; color:#334d36; font-weight:500 }
+.atlas-row > .icon { width:12px; height:12px }
+.atlas-foot { margin-top:9px }
+.atlas-gate { display:flex; align-items:center; gap:6px; min-height:44px; white-space:nowrap; font-size:12px; color:var(--forest) }
+.atlas-gate .icon { width:15px; height:15px }
+.atlas-foot .visitor-switch { display:flex; align-items:center; gap:4px; padding:0; margin:0; border:0; font-size:12px }
+.atlas-foot .visitor-switch button { min-height:44px; min-width:44px; padding:4px; border-radius:5px }
+.island-panorama { margin:12px 0; overflow:hidden; border-radius:8px }
+.island-panorama img { display:block; width:100%; aspect-ratio:2.72; object-fit:cover; object-position:50% 45% }
+.island-description { font-size:13px; line-height:1.75; color:var(--subtle); margin:8px 0 12px }
+.island-capacity { padding:11px 14px; background:#f5ecd8; border:1px solid #e2d1ac; border-radius:8px }
+.capacity-title h3 { font:600 13px/1.4 var(--serif) }
+.capacity-title > span { display:inline-flex; align-items:center; gap:5px }
+.capacity-title > span::before { content:''; width:6px; height:6px; border-radius:100%; background:#678259 }
+.island-capacity dl { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 0 }
+.island-capacity dl > div+div { border-left:1px solid #dfcdaa; padding-left:12px }
+.island-capacity dt { color:#53644f; font-size:11px }
+.island-capacity dd { margin:3px 0 0; color:var(--forest); font:500 25px/1 Georgia,serif; font-variant-numeric:tabular-nums }
+.landmark-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px 8px }
+.landmark-grid figure { margin:0; min-width:0 }
+.landmark-grid img { display:block; width:100%; aspect-ratio:1.76; object-fit:cover; border-radius:5px }
+.landmark-grid figcaption { font-size:12px; color:#475b47; margin:4px 0 0; line-height:1.45 }
+.landmark-tile { display:flex; flex-direction:column; align-items:stretch; min-width:0; padding:0; text-align:left; border-radius:5px; color:#36553b }
+.landmark-tile > span { display:flex; align-items:center; gap:3px; margin-top:4px; font-size:12px; line-height:1.45; font-weight:600 }
+.landmark-tile .icon { flex:none; width:12px; height:12px }
+.landmark-tile:is(:hover,:focus-visible) > span,.landmark-extra:is(:hover,:focus-visible) { color:#294d34; text-decoration:underline; text-underline-offset:3px }
+.landmark-extra { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:#36553b; margin-top:4px; font-size:13px }
+.landmark-extra .icon { width:14px; height:14px }
+.landmark-controls { display:flex; gap:7px; flex-wrap:wrap }
+.landmark-controls button { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:8px 14px; background:#fff6e6f5; color:#60452d; border:1px solid #c5a574; border-radius:24px; box-shadow:0 2px 8px #49331b26; font-size:13px; font-weight:600 }
+.landmark-controls button:is(:hover,:focus-visible) { background:#fffdf4 }
+.landmark-controls .icon { width:16px; height:16px }
+.intro-enter { margin-top:16px }
+@media(max-width:600px) {
+  .garden-ui:is([data-panel="explore"],[data-panel="introduction"]) .side-panel { width:auto; padding:9px 15px 15px }
+  .atlas-map { margin:10px 0 14px }
+  .atlas-directory .atlas-row { padding:7px 0; gap:8px; grid-template-columns:46px minmax(0,1fr) auto 12px }
+  .atlas-directory .atlas-row img { width:46px; height:38px }
+  .atlas-section { margin:13px 0 6px }
+  .landmark-grid figcaption,.landmark-tile > span { font-size:11px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .garden-ui:is([data-panel="explore"],[data-panel="introduction"]) .side-panel { width:min(445px,57vw); padding-top:8px }
+}
+.visitor-switch .studio-link { display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px }

@@ -4,6 +4,12 @@
 
 ![公共广场实机画面](docs/cloud-garden-preview.jpg)
 
+## 在线体验
+
+[进入公共广场](https://jjzhang0.github.io/PETOPIA/) · [打开访客造型室](https://jjzhang0.github.io/PETOPIA/characters.html) · [探望小豆](https://jjzhang0.github.io/PETOPIA/#/lawn/cloud-A-03-03)
+
+GitHub Pages 静态版提供三座园区、角色动画和可操作的示例草坪。新建的宠物、墓位、相册和日记保存在当前浏览器的 IndexedDB 中。换设备、换浏览器或清除网站数据会影响这些本地记录。多人共享和访客授权使用下面的 Node.js + SQLite 版本。
+
 ## 打开园区
 
 本机预览运行时，可直接打开 [公共广场](http://127.0.0.1:4174/#/public)、[入口](http://127.0.0.1:4174/#/gate)、[云端花园](http://127.0.0.1:4174/#/cemetery)、[奇趣城市](http://127.0.0.1:4174/#/city)、[月光湖畔](http://127.0.0.1:4174/#/moonlake) 或 [小豆的纪念碑](http://127.0.0.1:4174/#/lawn/cloud-A-03-03)。
@@ -23,6 +29,17 @@
 - [女访客模型](public/assets/characters/female.glb)和[男访客模型](public/assets/characters/male.glb)均带有待机、行走、小跑、挥手和蹲下招呼五段动画。行走和小跑采用原地循环，位移由场景控制。
 - [柯基模型](public/assets/characters/corgi.glb)带有待机和步行两段动画。访客在广场与犬伴一起走近喷泉，在造型室选择「蹲下招呼」可查看两者的相对尺度。
 - [模型正背面实拍](docs/art/visitor-models.jpg) · [动作实拍短片](docs/art/visitor-motion.mp4)
+
+## 发布静态站
+
+源码位于 `main`，GitHub Pages 从 `gh-pages` 分支的根目录发布。以 Node.js 24、pnpm 11 安装锁定依赖后，可重新构建并验收。构建产物位于 `dist-pages/`，使用 `/PETOPIA/` 作为资源基址。
+
+```sh
+pnpm build:pages
+pnpm test:pages
+```
+
+将源码改动提交并推送到 `main` 后，运行 `pnpm publish:pages` 即可更新线上版本。发布命令重新构建前端，仅把静态产物和 `.nojekyll` 推送到 `origin` 的 `gh-pages` 分支。
 
 ## 运行与验证
 

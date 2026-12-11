@@ -1,0 +1,29 @@
+{
+  "name": "petopia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "test": "node --test server/test/*.test.mjs",
+    "test:browser": "node scripts/browser-test.mjs",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "test:pages": "node scripts/pages-browser-test.mjs",
+    "publish:pages": "pnpm run build:pages && node scripts/publish-pages.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3",
+    "vite": "7.2.2",
+    "playwright-core": "1.62.1"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

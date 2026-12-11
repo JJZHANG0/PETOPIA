@@ -1,0 +1,105 @@
+/* The loading chart paints from HTML while the garden and its renderer start. */
+#boot-screen {
+  --boot-gold:#d8bd80;
+  --boot-cream:#fff0ca;
+  --boot-label:#e4e8cc;
+  --boot-edge:clamp(13px,1.7vw,29px);
+  position:fixed;inset:0;z-index:1000;overflow:hidden;isolation:isolate;
+  color:var(--boot-cream);background:#123535 url('/assets/boot/sea-chart.webp') center/cover no-repeat;
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.4;color-scheme:dark;
+}
+#boot-screen,#boot-screen * { box-sizing:border-box }
+#boot-screen::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 70% 48%,#69a29820,transparent 55%),linear-gradient(90deg,#102f303d,transparent 41%),linear-gradient(0deg,#051b2340,transparent 27%);
+}
+.boot-frame {position:absolute;z-index:3;pointer-events:none;inset:var(--boot-edge);border:1px solid #cbb87c55}
+.boot-frame::before,.boot-frame::after {content:"";position:absolute;pointer-events:none;left:20px;right:20px;height:4px;opacity:.45;background:repeating-linear-gradient(90deg,#bdac754f 0 1px,transparent 1px 12px);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.boot-frame::before{top:0}.boot-frame::after{bottom:0}
+.boot-frame b{position:absolute;width:17px;height:17px;inset:-1px auto auto -1px;border-left:2px solid #dbc68b;border-top:2px solid #dbc68b}
+.boot-frame b:after{content:"";width:4px;height:4px;background:#d2c18e;position:absolute;left:4px;top:4px;transform:rotate(45deg)}
+.boot-frame b:nth-child(2){inset:-1px -1px auto auto;transform:rotate(90deg)}.boot-frame b:nth-child(3){inset:auto -1px -1px auto;transform:rotate(180deg)}.boot-frame b:nth-child(4){inset:auto auto -1px -1px;transform:rotate(270deg)}
+.boot-layout{width:100%;height:100%;max-width:2100px;margin:0 auto;display:grid;
+  grid-template-columns:minmax(0,34fr) minmax(0,66fr);grid-template-rows:1fr auto auto 1fr;
+  align-content:center;align-items:center;padding:clamp(44px,5.4vh,80px) clamp(36px,4.2vw,90px) clamp(42px,6vh,90px) clamp(48px,7.2vw,146px)}
+.boot-heading {position:relative;z-index:2;grid-column:1;grid-row:2;align-self:end;color:var(--boot-cream)}
+.boot-crest{display:flex;align-items:center;gap:9px;margin:0 0 15px 4px;color:#e3c48a;width:133px}
+.boot-crest svg{width:45px;height:45px;flex:none}
+.boot-crest i {height:1px;flex:1;background:linear-gradient(90deg,transparent,#c7ad76);position:relative}
+.boot-crest i:last-child{transform:rotate(180deg)}
+.boot-crest i:after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;background:#c8b07c;transform:rotate(45deg)}
+#boot-title{margin:0 0 4px -4px;color:#f4dfa9;font:500 clamp(52px,6.25vw,122px)/.98 "Baskerville","Iowan Old Style","Times New Roman",serif;letter-spacing:.025em;
+  text-shadow:0 2px 0 #091f1c,0 5px 24px #0e292a55}
+.boot-subtitle{margin:14px 0 0 2px;font:500 clamp(18px,1.62vw,34px)/1.4 "Songti SC",STSong,serif;letter-spacing:.38em;color:#f0dfba}
+.boot-loading {position:relative;z-index:2;grid-column:1;grid-row:3;min-width:0;max-width:340px;width:87%;margin-top:clamp(45px,8vh,120px);color:var(--boot-label);align-self:start}
+.boot-destination{display:flex;align-items:center;gap:12px}.boot-destination span{font-size:12px;letter-spacing:.14em;color:#c7d4bc}
+.boot-destination strong {font-size:15px;letter-spacing:.11em;font-weight:550;color:#f4e8c9}.boot-destination strong:before{content:"";display:inline-block;width:4px;height:4px;vertical-align:.23em;margin-right:11px;background:#c3ad73;transform:rotate(45deg)}
+.boot-meter{display:flex;align-items:center;gap:15px;margin:7px 0}
+#boot-progress{--filled:0%;height:4px;border-radius:1px;flex:1;position:relative;background:#acc1a640;box-shadow:0 1px #091d1c99}
+#boot-progress::before{content:"";position:absolute;inset:-2px 0;border-inline:1px solid #d6c08b88}
+#boot-progress i{position:absolute;left:0;top:0;bottom:0;width:var(--filled);transition:width .48s cubic-bezier(.2,.8,.2,1);background:linear-gradient(90deg,#a88f5e,#e2cf8f 80%,#fcf1c2);box-shadow:0 0 9px #f2d38836}
+#boot-progress i:after{content:"";position:absolute;right:-2px;top:-1px;width:6px;height:6px;background:#fff0b8;box-shadow:0 0 10px #f5d385b0;transform:rotate(45deg)}
+.boot-value{min-width:3.35em;text-align:right;color:#f0dfb3;font:400 20px/1.2 "Baskerville",Georgia,serif;font-variant-numeric:tabular-nums}.boot-value b{font-weight:400}.boot-value small{font-size:.64em;margin-left:2px}
+#boot-status{margin:2px 0 0;color:#c3d1bf;font-size:12px;letter-spacing:.08em;min-height:1.5em}
+#boot-retry{color:var(--boot-cream);border:1px solid var(--boot-gold);padding:9px 15px;margin-top:10px;cursor:pointer;background:#193f3c;border-radius:3px}
+.boot-atlas{position:relative;grid-column:2;grid-row:1 / -1;align-self:center;justify-self:center;width:107%;max-width:min(1400px,129vh);aspect-ratio:3/2;margin:0;perspective:1400px}
+.boot-plate,.boot-island,.boot-routes,.boot-fireflies {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.boot-plate {transform-origin:center 61%;animation:atlas-approach 1.65s cubic-bezier(.18,.74,.22,1) both}
+.boot-island{animation:atlas-float var(--drift,8s) ease-in-out var(--delay,-1.8s) infinite alternate;will-change:transform}
+.boot-island img{transform:translate3d(calc(var(--look-x,0px) * var(--depth,1)),calc(var(--look-y,0px) * var(--depth,1)),0);transition:transform .55s ease-out;display:block;width:100%;height:100%;object-fit:contain;color:transparent}
+.boot-moon{--depth:.28;--drift:6.2s;--dy:-3px;--dx:1px}.boot-cloud{--depth:.59;--drift:5s;--dy:-6px;--dx:-1px;--delay:-.8s}.boot-city{--depth:.67;--drift:6.8s;--dy:-4px;--dx:1px;--delay:-4s}.boot-plaza{--drift:6s;--dy:-3px;--dx:0px;--delay:-3s}
+@keyframes atlas-float{from{transform:translate3d(0,2px,0)}to{transform:translate3d(var(--dx),var(--dy),0)}}
+@keyframes atlas-approach{from{transform:translate3d(0,8px,0) scale(.954) rotate(-.55deg)}to{transform:none}}
+.boot-meridian{pointer-events:none;position:absolute;inset:17% 3% 4%;border:1px solid #d8c38828;border-radius:50%;transform:rotate(-7deg)}
+.boot-meridian:before,.boot-meridian:after{content:"";position:absolute;border-radius:50%}
+.boot-meridian:before{inset:3px;border:1px dashed #d8c38819}.boot-meridian:after{inset:11% 7%;border:1px solid #d9c48816}
+.boot-course{stroke:#ddca8d;stroke-opacity:.68;stroke-width:2;stroke-dasharray:2 8;stroke-linecap:round}
+.boot-current{stroke:#ffe8a0;stroke-width:3;stroke-linecap:round;stroke-dasharray:8 1200;stroke-dashoffset:800;animation:boat-course 7s linear infinite;filter:drop-shadow(0 0 4px #f2cc6d)}
+@keyframes boat-course{to{stroke-dashoffset:-408}}
+.boot-label{position:absolute;color:#fff5d8;text-shadow:0 1px 3px #062827,0 0 8px #183c38;font:550 clamp(12px,1.03vw,18px)/1.25 "Songti SC",STSong,serif;letter-spacing:.07em;
+  transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.boot-label:before{content:"";display:block;width:1px;height:13px;background:linear-gradient(#ded3a152,#e1d2a0);margin:0 auto 5px}
+.label-moon{left:34%;top:12.5%}.label-moon:before{position:absolute;left:calc(100% + 4px);top:60%;height:1px;width:clamp(12px,1.9vw,34px);transform-origin:left;transform:rotate(23deg);background:linear-gradient(90deg,#dbc999ba,#dbc99944)}
+.label-cloud{left:17.7%;top:70%}.label-city{left:80.5%;top:70%}.label-plaza{left:51%;top:87%}
+.boot-signal{--port-x:50%;--port-y:73%;position:absolute;left:var(--port-x);top:var(--port-y);width:32%;height:13%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#f6db9a18,transparent 69%)}
+.boot-signal:after{content:"";position:absolute;inset:0;border:1px solid #e8d0959c;border-radius:50%;animation:atlas-signal 4s ease-out infinite}
+#boot-screen[data-port=moonlake] .boot-signal{--port-x:51%;--port-y:36%}#boot-screen[data-port=cloud-garden] .boot-signal{--port-x:23%;--port-y:56%}#boot-screen[data-port=petopia-city] .boot-signal{--port-x:79%;--port-y:55%}
+#boot-screen[data-port=plaza] .label-plaza:after,#boot-screen[data-port=moonlake] .label-moon:after,#boot-screen[data-port=cloud-garden] .label-cloud:after,#boot-screen[data-port=petopia-city] .label-city:after{content:"";position:absolute;right:calc(100% + 5px);bottom:.4em;width:4px;height:4px;background:#ffda8f;transform:rotate(45deg);box-shadow:0 0 7px #f4cc828c}
+@keyframes atlas-signal{0%,14%{opacity:0;transform:scale(.8)}25%{opacity:.65}85%,100%{opacity:0;transform:scale(1.25)}}
+.boot-fireflies i{--drift-delay:0s;position:absolute;width:3px;height:3px;left:17%;top:47%;border-radius:50%;background:#ffe5a0;box-shadow:0 0 6px 1px #f9dd91ac;animation:atlas-firefly 4.5s infinite ease-in-out var(--drift-delay)}
+.boot-fireflies i:nth-child(2){left:30%;top:34%;--drift-delay:-1s}.boot-fireflies i:nth-child(3){left:57%;top:24%;--drift-delay:-.5s}.boot-fireflies i:nth-child(4){left:78%;top:45%;--drift-delay:-3s}.boot-fireflies i:nth-child(5){left:69%;top:65%;--drift-delay:-1.8s}.boot-fireflies i:nth-child(6){left:44%;top:65%;--drift-delay:-2.3s}.boot-fireflies i:nth-child(7){left:26%;top:60%;--drift-delay:-3.5s}
+@keyframes atlas-firefly{0%,100%{opacity:0;transform:translate3d(0,8px,0)}45%{opacity:.9}85%{opacity:0;transform:translate3d(5px,-12px,0)}}
+.boot-compass{position:absolute;z-index:2;right:calc(var(--boot-edge) + 29px);top:calc(var(--boot-edge) + 39px);width:46px;height:46px;border:1px solid #d4c18d65;border-radius:50%;color:#dcca9c;transform:rotate(10deg)}
+.boot-compass:before,.boot-compass:after{content:"";position:absolute;inset:3px;border:1px solid #d4c18d2e;border-radius:50%}.boot-compass:after{inset:50% -7px auto;height:1px;border:0;background:#d4c18d63}
+.boot-compass span{position:absolute;left:50%;top:-23px;transform:translateX(-50%);font:13px/1 Georgia,serif}
+.boot-compass i{position:absolute;inset:-9px 37%;background:linear-gradient(90deg,#d7c48f 50%,#879780 50%);clip-path:polygon(50% 0,100% 51%,50% 100%,0 51%);z-index:1}
+#boot-screen[data-port=moonlake]{--port-focus:51% 34%}#boot-screen[data-port=cloud-garden]{--port-focus:22% 53%}#boot-screen[data-port=petopia-city]{--port-focus:78% 52%}
+.boot-departing .boot-atlas{transform-origin:var(--port-focus,50% 73%);animation:atlas-land .60s cubic-bezier(.42,0,.64,1) both}
+@keyframes atlas-land{from{transform:scale(1)}to{transform:scale(1.14)}}
+.boot-departing{animation:boot-arrive .60s cubic-bezier(.45,.05,.45,1) both}
+@keyframes boot-arrive{0%,12%{opacity:1}100%{opacity:0}}
+@media(min-width:761px) and (max-aspect-ratio:6/5){
+  .boot-layout{padding-left:6vw;grid-template-columns:32fr 68fr}
+  #boot-title{font-size:6.5vw}
+}
+@media(max-width:760px) and (orientation:portrait), (min-width:761px) and (max-aspect-ratio:9/10) {
+  .boot-layout{grid-template-columns:1fr;grid-template-rows:1fr auto minmax(0,auto) auto 1fr;align-content:center;justify-items:center;gap:0;
+    padding:calc(var(--boot-edge) + env(safe-area-inset-top) + 20px) 6px calc(var(--boot-edge) + env(safe-area-inset-bottom) + 20px)}
+  .boot-heading{grid-column:1;grid-row:2;text-align:center}.boot-crest{margin:0 auto 8px;width:110px}.boot-crest svg{width:35px;height:35px}
+  #boot-title{font-size:clamp(49px,12.5vw,92px);margin:0}.boot-subtitle{font-size:clamp(15px,3.6vw,23px);padding-left:.36em;margin:7px 0 0}
+  .boot-atlas{grid-column:1;grid-row:3;width:calc(100% - 10px);max-width:min(670px,64vh);margin:clamp(12px,4.3vh,42px) 0}
+  .boot-loading{grid-column:1;grid-row:4;width:74%;max-width:370px;margin:0}.boot-label{font-size:clamp(11px,2.8vw,15px)}.boot-label:before{height:6px;margin-bottom:2px}
+  .boot-label.label-moon:before{height:1px;margin:0}
+  .boot-compass{top:calc(var(--boot-edge) + 26px);right:calc(var(--boot-edge) + 13px);transform:scale(.58) rotate(10deg);transform-origin:top right}
+}
+@media(max-height:525px) and (orientation:landscape){
+  .boot-layout{grid-template-columns:35fr 65fr;padding:25px 30px 25px 7vw}.boot-loading{width:92%;margin-top:22px}
+  .boot-crest{margin-bottom:7px;width:90px}.boot-crest svg{width:28px;height:28px}#boot-title{font-size:clamp(38px,6vw,70px)}.boot-subtitle{font-size:15px;margin-top:5px}
+  .boot-atlas{width:105%;max-width:142vh}.boot-compass{transform:scale(.5) rotate(10deg);transform-origin:top right;top:calc(var(--boot-edge) + 14px);right:calc(var(--boot-edge) + 14px)}
+  .boot-label{font-size:12px}.boot-label:before{height:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  #boot-screen,#boot-screen * {animation:none!important;transition:none!important}
+  .boot-island img{transform:none}
+  .boot-fireflies,.boot-current,.boot-signal:after{display:none}
+}
