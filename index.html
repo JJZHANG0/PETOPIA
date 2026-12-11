@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#123535">
+    <meta name="description" content="在 PETOPIA 的花园里，为陪伴过你的宠物留一处可以重访的地方。">
+    <link rel="icon" type="image/svg+xml" href="/PETOPIA/favicon.svg">
+    <script>
+      // This listener is available even if the garden entry module cannot load.
+      window.addEventListener('error', function(event) {
+        if (!(event.target instanceof HTMLScriptElement) || event.target.type !== 'module') return
+        function offerReload() {
+          const status = document.getElementById('boot-status')
+          const retry = document.getElementById('boot-retry')
+          if (status && retry) {
+            status.textContent = '园区程序载入失败，请重试。'
+            retry.hidden = false
+          }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offerReload, {once:true})
+        else offerReload()
+      }, true)
+    </script>
+    <title>PETOPIA · 宠物纪念花园</title>
+    <script type="module" crossorigin src="/PETOPIA/assets/garden-xSpYoObQ.js"></script>
+    <link rel="modulepreload" crossorigin href="/PETOPIA/assets/site-path-dkoFhgTs.js">
+    <link rel="stylesheet" crossorigin href="/PETOPIA/assets/garden-DysJooZ0.css">
+  </head>
+  <body style="margin:0;background:#123535">
+    <section id="boot-screen" aria-labelledby="boot-title">
+      <div class="boot-frame" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+      <div class="boot-compass" aria-hidden="true"><span>N</span><i></i></div>
+      <div class="boot-layout">
+        <header class="boot-heading">
+          <div class="boot-crest" aria-hidden="true">
+            <i></i>
+            <svg viewBox="0 0 60 60" fill="none">
+              <circle cx="30" cy="30" r="27" stroke="currentColor" stroke-width=".65" stroke-dasharray="2 3"/>
+              <circle cx="30" cy="30" r="23" stroke="currentColor" stroke-width="1"/>
+              <g fill="currentColor" transform="translate(12,12) scale(.86)"><path d="M10.4 27.9c0-3.2 3-5.2 5.2-8.5 2.6-4 7.5-4 10.3 0 2.5 3.5 5.5 5.4 5.5 8.6 0 3.4-3.1 5.1-6.2 4.3-2.9-.8-5.9-.8-8.7 0-3.2.8-6.1-1.1-6.1-4.4Z"/><ellipse cx="9.9" cy="17.2" rx="3.3" ry="4.5" transform="rotate(-24 9.9 17.2)"/><ellipse cx="17.1" cy="10.8" rx="3.2" ry="4.4"/><ellipse cx="25.1" cy="10.8" rx="3.2" ry="4.4"/><ellipse cx="32.1" cy="17.2" rx="3.3" ry="4.5" transform="rotate(24 32.1 17.2)"/></g>
+            </svg>
+            <i></i>
+          </div>
+          <h1 id="boot-title" lang="en">PETOPIA</h1>
+          <p class="boot-subtitle">宠物纪念群岛</p>
+        </header>
+        <figure class="boot-atlas" aria-label="月光湖畔岛、云端花园岛、奇趣城市岛和中央广场的立体群岛地图">
+          <div class="boot-plate" aria-hidden="true">
+            <div class="boot-meridian"></div>
+            <div class="boot-signal"></div>
+            <svg class="boot-routes" viewBox="0 0 1320 880" fill="none">
+              <g class="boot-course"><path d="M 333,485 C 302,362 491,410 630,299 S 1080,364 1001,509"/><path d="M 988,544 C 1090,662 815,657 695,707 S 337,687 335,530"/></g>
+              <g class="boot-current"><path d="M 333,485 C 302,362 491,410 630,299 S 1080,364 1001,509"/><path d="M 988,544 C 1090,662 815,657 695,707 S 337,687 335,530"/></g>
+            </svg>
+            <div class="boot-island boot-moon"><img src="/PETOPIA/assets/boot/moonlake.webp" width="1320" height="880" alt="" fetchpriority="high"></div>
+            <div class="boot-island boot-cloud"><img src="/PETOPIA/assets/boot/cloud.webp" width="1320" height="880" alt="" fetchpriority="high"></div>
+            <div class="boot-island boot-city"><picture>
+              <source media="(prefers-reduced-motion: no-preference)" srcset="/PETOPIA/assets/boot/city-live.webp">
+              <img src="/PETOPIA/assets/boot/city.webp" width="1320" height="880" alt="">
+            </picture></div>
+            <div class="boot-island boot-plaza"><img src="/PETOPIA/assets/boot/plaza.webp" width="1320" height="880" alt=""></div>
+            <div class="boot-fireflies"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span class="boot-label label-moon">月光湖畔岛</span><span class="boot-label label-cloud">云端花园岛</span>
+            <span class="boot-label label-city">奇趣城市岛</span><span class="boot-label label-plaza">中央广场</span>
+          </div>
+        </figure>
+        <div class="boot-loading">
+          <div class="boot-destination"><span>正在前往</span><strong id="boot-destination">公共广场</strong></div>
+          <div class="boot-meter">
+            <div id="boot-progress" role="progressbar" aria-label="园区加载进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+            <span class="boot-value" aria-hidden="true"><b id="boot-number">0</b><small>%</small></span>
+          </div>
+          <p id="boot-status" role="status" aria-live="polite">正在展开群岛地图</p>
+          <button id="boot-retry" hidden type="button" onclick="location.reload()">重新载入</button>
+        </div>
+      </div>
+    </section>
+    <main id="app" inert><canvas id="world" aria-label="可旋转和缩放的三维纪念花园"></canvas><div id="ui"></div></main>
+    <noscript><style>#boot-screen{display:none}</style><p style="position:fixed;inset:20px auto auto 20px;color:white">开启 JavaScript 后，即可进入 PETOPIA 纪念花园。</p></noscript>
+  </body>
+</html>
