@@ -138,6 +138,7 @@ async function openScene(initial?: InitialScene) {
         canWalk: ui.canWalk,
         pick(hit) {
           if (hit.kind === 'plot') navigate('lawn', hit.id)
+          else if(hit.kind==='island')navigate(islandStages[hit.island])
           else if(hit.kind==='landmark')visitLandmark(hit.id)
           else navigate(hit.kind==='plaza'?'public':hit.kind==='entrance'?'cemetery':'lawn')
         },

@@ -1,10 +1,10 @@
 import type { IslandId, Plot, Stage } from '../types'
 import { bankHeight, cloudMainland, edgeHeight, islandProfile, shoreWave } from './ground-shapes'
+import { plazaFloor } from './plaza-map'
 import { lawnOrigins } from './places'
 
 type Circle = readonly [x:number, z:number, radius:number]
 const clearance = .25
-const tau = Math.PI * 2
 
 export function spawnFor(stage:Stage, island:IslandId) {
   switch (stage) {
@@ -25,43 +25,6 @@ function ellipse(x:number, z:number, rx:number, rz:number) {
 }
 function nearCircle(x:number, z:number, circles:readonly Circle[]) {
   return circles.some(([cx,cz,r]) => (x-cx)**2 + (z-cz)**2 < (r+clearance)**2)
-}
-
-const plazaFixtures:Circle[] = [
-  [-13.15,9.15,2.6], [24.8,-5.3,4.5], [-19.5,-28.5,5.9], [23,-34,6.9],
-]
-for (const side of [-1,1]) {
-  for (const [x,z,r] of [[4.32,4.28,.85],[4.32,-4.28,.85],[6,12.7,1.23],[8,-5.4,1.23],
-    [6.85,25.4,1.23],[7.85,13.5,.4],[11.8,3.4,.4],[10.4,29.6,.45],[12.6,35.4,.45]]) {
-    plazaFixtures.push([side*x,z,r])
-  }
-}
-
-function plazaHeight(x:number, z:number) {
-  const r=Math.hypot(x,z), ax=Math.abs(x)
-  if (r>38 || r<5.42 || nearCircle(x,z,plazaFixtures)) return null
-  if (Math.abs(z-23)<1.64 && ax>2.69 && ax<7.29) return null
-  // Three pairs of raised planting troughs beside the central approach.
-  if (Math.abs(ax-4.92)<1.2 && (Math.abs(z-8.2)<3.04 || Math.abs(z-15.5)<3.04)) return null
-  if (Math.abs(ax-5.25)<1.2 && Math.abs(z-26.1)<2.23) return null
-  if (ellipse(ax-12.6,z+11.2,3.8,8.95)) return null
-
-  // The four terraces have open paths between their sectors.
-  if (r>=15.55 && r<=30.9) {
-    const angle=(Math.atan2(z,x)+tau)%tau, quarter=Math.floor(angle/(Math.PI/2))
-    const band=Math.min(2,Math.max(0,Math.floor((r-16)/4.9)))
-    const margin=3.25/(16+band*4.9)
-    const within=angle-quarter*Math.PI/2
-    if (within>(quarter===1?.53:margin)-clearance/r &&
-        within<Math.PI/2-(quarter===0?.53:margin)+clearance/r) return null
-  }
-  // Medallion and three shallow stair treads at the fountain.
-  const blend=Math.min(1,Math.max(0,(1.35-Math.hypot(x,z-27))/.24))
-  if (blend>0) return -.014+.074*blend*blend*(3-2*blend)
-  if (r<6.24 && Math.min(ax,Math.abs(z))/r<Math.sin(.74)) {
-    return .18+.16*Math.min(2,Math.floor((6.24-r)/.39))
-  }
-  return -.014
 }
 
 const cloudPiers:Circle[] = [
@@ -145,7 +108,7 @@ export function canPassMemorials(stage:Stage, island:IslandId, plots:readonly Pl
 
 /** World-space sole elevation, or null beyond the banks or inside a solid obstacle. */
 export function groundAt(stage:Stage, island:IslandId, x:number, z:number):number|null {
-  if (stage==='public' || stage==='gate') return plazaHeight(x,z)
+  if (stage==='public' || stage==='gate') return plazaFloor(x,z)
   const [ox,oy,oz]=lawnOrigins[island], lx=Math.abs(x-ox), lz=Math.abs(z-oz+8)
   if (Math.abs(x-ox-3.15)<1.15 && Math.abs(z-oz-1.42)<.56) return null
   if (Math.abs(lx-7.7)<.6 && Math.abs(lz-7.7)<.6) return null

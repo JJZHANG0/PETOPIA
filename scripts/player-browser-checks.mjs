@@ -17,6 +17,10 @@ export async function observeGardenPlayer(context) {
         return render.apply(this, arguments)
       }
     })
+    window.gardenHasBridges = () => {
+      const plaza=garden?.getObjectByName('中央广场')
+      return plaza?.children.filter(node=>node.userData.plazaIsland).length===3
+    }
     window.readGardenPlayer = () => {
       if (!garden) return null
       if (!player?.parent) {

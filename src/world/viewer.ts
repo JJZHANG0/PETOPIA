@@ -8,10 +8,11 @@ import { findLandmark } from './landmarks'
 import { memorialLens } from './memorial-lens'
 import { lawnOrigins } from './places'
 import { loadCast, type VisitorStyle } from './art/cast'
+import { plazaExit } from './plaza-map'
 import { visitorInput } from './visitor-input'
 import type { IslandId, Plot, Stage } from '../types'
 
-type Pick = { kind: 'entrance' | 'plaza' | 'lawn' } | { kind: 'plot'; id: string } | {kind:'landmark'; id:string}
+type Pick = { kind:'island'; island:IslandId } | { kind: 'entrance' | 'plaza' | 'lawn' } | { kind: 'plot'; id: string } | {kind:'landmark'; id:string}
 interface Handlers {
   pick(hit: Pick): void
   fail(): void
@@ -95,7 +96,9 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   function hitObjects():T.Object3D[] {
     const area=env.active
     if(!area)return []
-    if(area.key==='public')return [area.entrance!,area.fountain!]
+    if(area.key==='public')return [area.entrance,area.fountain,...(area.bridges??[])].filter(
+      (node):node is T.Object3D=>!!node && mayHitLandmark(node)
+    )
     const walk=stage==='lawn'?[]:(area.landmarks ?? []).filter(mayHitLandmark)
     return [area.lawn!, ...(plots?[plots.group]:[]), ...walk]
   }
@@ -108,6 +111,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       const plotId = plots?.identify(hit)
       if (plotId) return { kind: 'plot', id: plotId }
       for (let node: T.Object3D | null = hit.object; node; node = node.parent) {
+        if (node.userData.plazaIsland) return {kind:'island',island:node.userData.plazaIsland}
         if(typeof node.userData.landmark==='string')return {kind:'landmark',id:node.userData.landmark}
         if (node === env.active?.entrance) return { kind: 'plaza' }
         if (node === env.active?.fountain) return { kind: 'entrance' }
@@ -130,7 +134,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     if (event.buttons || event.pointerType !== 'mouse') return
     const hit = pick(event)
     canvas.style.cursor = hit ? 'pointer' : 'grab'
-    hovered.visible = !!hit && hit.kind!=='landmark'
+    hovered.visible = !!hit && hit.kind!=='landmark' && hit.kind!=='island'
     if (hit?.kind === 'plot') {
       const plot = data.find(plot => plot.id === hit.id)
       if (plot) hovered.position.set(plot.x, plot.y + 0.10, plot.z).add(plots!.group.position)
@@ -164,6 +168,10 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       const jump = input.takeJump()
       if (jump || direction.lengthSq()) camera.followVisitor(party.position)
       party.update(dt, direction, jump)
+      if ((stage==='public' || stage==='gate') && direction.lengthSq()) {
+        const destination = plazaExit(party.position.x,party.position.z)
+        if (destination) handlers.pick({kind:'island',island:destination})
+      }
     }
     env.active?.update(motion.matches ? 0 : now / 1000)
     camera.update(now, dt)
@@ -215,7 +223,9 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       fill.color.setHex(night?0xa4a8da:0xe0ecff)
       fill.groundColor.setHex(night?0x806659:0xa89873)
       fill.intensity=night?.83:.72
-      ;(scene.fog as T.FogExp2).color.setHex(night?0xbca7be:0xb3cee6)
+      const fog=scene.fog as T.FogExp2
+      fog.density=env.active?.key==='public' ? .0023 : .0063
+      fog.color.setHex(night?0xbca7be:0xb3cee6)
       renderer.toneMappingExposure=night?1.06:1.07
       stage = next
       selected = id

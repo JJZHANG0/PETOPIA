@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { buildServer } from '../server/index.mjs'
 import { checkBoot } from './boot-browser-checks.mjs'
+import { observeGardenPlayer } from './player-browser-checks.mjs'
 
 const screenshotDir = process.env.PETOPIA_SCREENSHOTS
 const browserOptions = process.env.PETOPIA_BROWSER
@@ -13,7 +14,7 @@ const browserOptions = process.env.PETOPIA_BROWSER
   : { channel: 'chrome' }
 const poses = {
   gate: { eye: [.2,2.05,34.45], target: [0,3.36,23] },
-  public: { eye: [.28,2.12,20.8], target: [0,2.65,0] },
+  public: { eye: [0,55,67], target: [0,0,5] },
   cemetery: { eye: [5.3,2.22,9.8], target: [11.3,3.84,-12.8] },
   lawn: { eye: [.05,16.8,6.8], target: [0,0,-8] },
 }
@@ -165,6 +166,7 @@ async function runDesktop(browser, base, errors) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   try {
     observeErrors(page, errors)
+    await observeGardenPlayer(page)
     await page.goto(base)
     await page.waitForSelector('.destination-card[data-cmd=cemetery]')
     await page.waitForFunction(() => document.querySelector('#world')?.width >= 1000)
@@ -177,6 +179,13 @@ async function runDesktop(browser, base, errors) {
     assert(example && empty, 'Expected the sample memorial and an adjacent empty plot')
     console.log('Rendered frame intervals (public square)', JSON.stringify(await renderingBaseline(page)))
     await screenshot(page, 'public')
+    for (const [x,z,destination] of [[-40,0,'moonlake'],[40,0,'city'],[0,-40,'cemetery']]) {
+      await page.waitForFunction(()=>window.gardenHasBridges())
+      await clickWorld(page,'public',[x,.05,z])
+      await page.waitForURL(base+'/#/'+destination)
+      await page.click('.brand[data-cmd=public]')
+      await page.waitForURL(base+'/#/public')
+    }
     await page.click('.top-nav [data-cmd=explore]')
     const male=page.waitForResponse(response => response.url().endsWith('/male.glb') && response.ok())
     await page.click('[data-cmd=visitor-male]')

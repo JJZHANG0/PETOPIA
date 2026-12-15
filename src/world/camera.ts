@@ -62,7 +62,8 @@ export class GardenCamera {
     if(this.stage==='moonlake')return {target:vector(.5,2.8,-12),eye:vector(-7.3,4.8,21.8)}
     if(this.stage==='city')return {target:vector(0,2.63,-1.5),eye:vector(.6,2.78,12.8)}
     if(this.stage==='gate')return {target:vector(0,3.36,23),eye:vector(.2,2.05,this.narrow?43.5:34.45)}
-    return {target:vector(0,2.65,0),eye:vector(.28,2.12,this.narrow?24.3:20.8)}
+    const scale=Math.max(1,1.42/this.aspect)
+    return {target:vector(0,0,5),eye:vector(0,55,62).multiplyScalar(scale).add(vector(0,0,5))}
   }
 
   resize(width: number, height: number) {
@@ -94,6 +95,7 @@ export class GardenCamera {
   focus(stage: Stage, plot?: Plot, instant = false, island: IslandId = this.island, landmark?:Landmark, subject?:Object3D) {
     this.visitorFeet = undefined
     this.controls.enablePan = true
+    this.controls.maxDistance = stage==='public' ? Math.max(105,140/this.aspect) : 83
     this.stage = stage
     this.island = island
     this.landmark=landmark
