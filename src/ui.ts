@@ -1,5 +1,6 @@
 import { sitePath } from './site-path'
 import { isStaticDemo } from './api'
+import { mountBag } from './bag'
 import { islandAtlas, islandIntroduction } from './island-guide'
 import { mountMemoryPanel } from './memory-panel'
 import { islandStages } from './world/places'
@@ -48,6 +49,7 @@ const button = (cmd: string, label: string, glyph: IconName, classes = 'icon-btn
 function guide(webgl: boolean) {
   return `<p class="panel-intro">从广场穿过花园拱门，沿步道前往草坪。点选墓位，可以探望伙伴或建立纪念。</p>
     <dl class="guide-list">
+      <div><dt>${icon('bag')} 背包</dt><dd>按 B 打开或关闭背包，也可以点击顶部的「背包」。</dd></div>
       <div><dt>${icon('map')} 园区导航</dt><dd>点选入口进入广场，点金环喷泉前往云端花园。「园区漫游」可选择三座主题岛。</dd></div>
       ${webgl ? `<div><dt>${icon('compass')} 角色移动</dt><dd>W 向前、S 向后，A 和 D 分别向左、向右。按空格跳跃，行走中也可以跳。拖动视角可改变前进方向。关闭面板或返回全岛后可继续漫游。</dd></div>` : ''}
       <div><dt>${icon('mouse')} 视角控制</dt><dd>拖动旋转，滚轮缩放，右键拖动平移。触屏上可用双指缩放和平移。</dd></div>
@@ -128,6 +130,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
       <nav class="top-nav" aria-label="园区导航">
         <button class="nav-item" type="button" data-cmd="explore">${icon('compass')} 园区漫游</button>
         <button class="nav-item" type="button" data-cmd="directory">${icon('grid')} 墓位名录</button>
+        <button class="nav-item bag-open" aria-keyshortcuts="B" title="背包 (B)" type="button" aria-haspopup="dialog">${icon('bag')}背包</button>
       </nav>
       <button class="guide-toggle" type="button" data-cmd="guide" aria-label="漫游指南" title="漫游指南">${icon('book')}<span>漫游指南</span></button>
     </header>
@@ -142,6 +145,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
   </div>`
   const get = (selector: string) => host.querySelector<HTMLElement>(selector)!
   const root = get('.garden-ui')
+  mountBag(get('.bag-open'))
   const title = get('.location-title')
   const destination = get('.destination')
   const sheet = get('.side-panel')
@@ -230,9 +234,9 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
     const crumbs:Stage[]=stage==='public'?['public']:stage==='gate'?['gate']:stage==='lawn'?['public',islandStages[state.island],'lawn']:['public',stage]
     setMarkup(get('.breadcrumbs'), `${icon('pin')}${crumbs.map((s,i) => (i ? icon('chevron') : '') + (s === stage ? `<span aria-current="location">${labels[s]}</span>` : `<button data-cmd="${s}">${labels[s]}</button>`)).join('')}`)
     const walkHint = canWalk() ? '<kbd>WASD</kbd> 移动 <kbd>空格</kbd> 跳跃 <i></i>' : ''
-    setMarkup(get('.world-mode'), state.webgl ? `<span class="controls-hint">${walkHint}${icon('mouse')} 拖动旋转 <i></i> 滚轮缩放</span><span class="render-status"><i></i>实时 3D</span>` : '<span>当前使用名录浏览</span>')
+    setMarkup(get('.world-mode'), state.webgl ? `<span class="controls-hint">${walkHint}<kbd>B</kbd> 背包 <i></i> ${icon('mouse')} 拖动旋转 <i></i> 滚轮缩放</span><span class="render-status"><i></i>实时 3D</span>` : '<span>当前使用名录浏览</span>')
     get('.camera-tools').hidden = !state.webgl
-    for (const nav of host.querySelectorAll('.nav-item')) {
+    for (const nav of host.querySelectorAll('.nav-item[data-cmd]')) {
       const selected = nav.getAttribute('data-cmd') === (panel === 'directory' ? 'directory' : 'explore')
       nav.classList.toggle('active', selected)
       nav.setAttribute('aria-pressed', String(selected))

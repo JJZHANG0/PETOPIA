@@ -1,4 +1,5 @@
 const paths = {
+  bag: '<path d="M9 5V4a3 3 0 0 1 6 0v1M4 19v-8a8 7 0 0 1 16 0v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><rect x="7" y="13" width="10" height="6" rx="2"/><path d="M9 9h6m-2 0v2"/>',
   arch: '<path d="M4 21V10a8 8 0 0 1 16 0v11M8 21V10a4 4 0 1 1 8 0v11M2 21h8m4 0h8M4 13h4m8 0h4"/>',
   map: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/>',
   leaf: '<path d="M5 17C1 8 10 3 21 3c0 10-5 19-14 15M3 21 16 8"/>',
