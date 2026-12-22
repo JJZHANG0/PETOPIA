@@ -101,19 +101,18 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(let i=1;i<loggia.length;i++){
     const a=loggia[i-1],b=loggia[i],top=2.79+Math.hypot(b[0]-a[0],b[2]-a[2])/2.3*1.23+.20
     green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
-    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],6,.42,i===1?1.18:i===2?1.02:.77)
+    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],6,.42,i===1?.65:i===2?1.02:.77)
   }
   // Pilot bay between the promenade columns. Keep the other four seats unchanged.
   const fixtures=companionFurniture(w,parent)
   fixtures.bench(4.61,-.155,4.87,1.16)
-  const flow=fixtures.fountain(2.65,-.13,8.66,.88)
+  const flow=fixtures.fountain(.48,-.13,11.05,.61)
   companionPath(w,road,overlook,2.7)
-  for(const [x,z,size] of [[3.39,8.08,.39],[3.72,7.68,.47],[4.01,7.24,.38],
-    [5.85,4.13,.29],[6.08,3.73,.39],[6.25,3.28,.33]])fixtures.stone(x,z,size)
-  for(const [x,z,size] of [[1.68,9.53,1],[2,9.15,.62],[3.12,7.76,.69],[3.46,7.21,.86],
-    [3.87,6.05,.65],[5.24,3.42,.73],[5.69,3.05,.88],[6.5,2.91,.66],[7.3,8.35,.9],
-    [1.61,8.81,.95],[2.15,8.28,1],[2.7,7.95,1],[4.37,6.64,.86],[5.42,3.72,.49],
-    [6.56,9.23,.82],[5.51,10.46,.9],[3.86,11.69,.84]])fixtures.flowers(x,z,size)
+  // Leave the central bay open; small asymmetrical clusters flank the walk.
+  for(const [x,z,size] of [[3.19,8.13,.47],[3.78,7.86,.28],
+    [7.04,8.86,.39]])fixtures.stone(x,z,size)
+  for(const [x,z,size] of [[-.23,11.48,.78],[.06,11.78,.48],[2.92,7.75,.68],
+    [3.26,7.61,.93],[5.42,3.72,.57],[6.93,9.38,.76],[7.37,9.06,.51]])fixtures.flowers(x,z,size)
   for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
     green.shrub(x+.16,-.10,z+.2,s*.76,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
   }
