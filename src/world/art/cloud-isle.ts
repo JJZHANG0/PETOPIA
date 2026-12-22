@@ -1,3 +1,5 @@
+import { companionFurniture } from './companion-furniture'
+import { companionPath } from './companion-path'
 import { cloudMainland } from '../ground-shapes'
 import { sitePath } from '../../site-path'
 import * as T from 'three'
@@ -99,11 +101,21 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(let i=1;i<loggia.length;i++){
     const a=loggia[i-1],b=loggia[i],top=2.79+Math.hypot(b[0]-a[0],b[2]-a[2])/2.3*1.23+.20
     green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
-    green.border([a[0]-.27,-.12,a[2]],[b[0]-.27,-.12,b[2]],6,.42,1.18)
+    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],6,.42,i===1?1.18:i===2?1.02:.77)
   }
-  arch.bench(4.16,-.10,4.68,1.26)
+  // Pilot bay between the promenade columns. Keep the other four seats unchanged.
+  const fixtures=companionFurniture(w,parent)
+  fixtures.bench(4.61,-.155,4.87,1.16)
+  const flow=fixtures.fountain(2.65,-.13,8.66,.88)
+  companionPath(w,road,overlook,2.7)
+  for(const [x,z,size] of [[3.39,8.08,.39],[3.72,7.68,.47],[4.01,7.24,.38],
+    [5.85,4.13,.29],[6.08,3.73,.39],[6.25,3.28,.33]])fixtures.stone(x,z,size)
+  for(const [x,z,size] of [[1.68,9.53,1],[2,9.15,.62],[3.12,7.76,.69],[3.46,7.21,.86],
+    [3.87,6.05,.65],[5.24,3.42,.73],[5.69,3.05,.88],[6.5,2.91,.66],[7.3,8.35,.9],
+    [1.61,8.81,.95],[2.15,8.28,1],[2.7,7.95,1],[4.37,6.64,.86],[5.42,3.72,.49],
+    [6.56,9.23,.82],[5.51,10.46,.9],[3.86,11.69,.84]])fixtures.flowers(x,z,size)
   for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
-    green.shrub(x,-.10,z,s,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
+    green.shrub(x+.16,-.10,z+.2,s*.76,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
   }
   for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
@@ -121,8 +133,10 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(const [a,b,s] of [
     [[-7.22,-.13,16],[-7.56,-.13,8.2],1.40],[[-3.25,-.13,16],[-3.78,-.13,8.8],1.46],
     [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-7.69,-.13,7],[-5.78,-.13,3.56],1.03],
-    [[1.3,-.13,4.05],[7.5,-.13,3.72],1.31]
+
   ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
+  // Same plant count as the original border to preserve the seeded landscape.
+  green.border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
   for(const [j,s] of waterShelves.entries()){
     for(const side of [-1,1]){
       const off=side*(s.stream*.5+.72)
@@ -148,5 +162,5 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(const [x,y,z,h,pink] of [[-14.5,-.17,8,6.9,0],[-14.3,-.16,-9.2,6.3,0],
     [-12.5,-.17,14.3,7.3,0],[25.6,7.53,-30.0,4.9,1],[30.1,3.99,-13,5.6,0],
     [-14.6,3.2,-24.6,3.9,1]])green.tree(x,y,z,h,!!pink)
-  return {update(elapsed:number){animateWater(elapsed)}}
+  return {update(elapsed:number){animateWater(elapsed);flow(elapsed)}}
 }
