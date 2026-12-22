@@ -2,11 +2,12 @@ import * as T from 'three'
 import { Workshop, type Point } from './workshop'
 
 // Draw a continuous strip in path coordinates. Increasing canvas Y follows travel.
-export function companionPath(w:Workshop, parent:T.Group, route:Point[], width:number) {
+export function companionPath(w:Workshop, parent:T.Group, route:Point[], width:number, endGap=1.38, patternOffset=0) {
   const curve=new T.CatmullRomCurve3(route.map(p=>new T.Vector3(...p)))
   const canvas=document.createElement('canvas')
-  const length=curve.getLength(),end=1-1.38/length
-  const sections=Math.max(1,Math.round(length*end/4.5))
+  const length=curve.getLength(),end=1-endGap/length
+  if(end<=0)return
+  const sections=Math.min(4,Math.max(1,Math.round(length*end/4.8)))
   canvas.width=768;canvas.height=1024*sections
   const ctx=canvas.getContext('2d')!
   const oval=(x:number,y:number,a:number,b:number,color:string,r=0)=>{
@@ -39,7 +40,7 @@ export function companionPath(w:Workshop, parent:T.Group, route:Point[], width:n
     [[0,570,314,.32],[0,513,413,.27],[0,524,518,.15],[0,464,619,.36],[0,451,724,.04]],
     [[0,208,194,-.22],[-1,480,316,-.08],[0,256,342,-.34],[1,421,504,.04],[0,284,478,-.08]]
   ]
-  for(let i=0;i<sections;i++)for(const [foot,x,y,angle] of passages[i%passages.length]){
+  for(let i=0;i<sections;i++)for(const [foot,x,y,angle] of passages[(i+patternOffset)%passages.length]){
     ctx.save()
     ctx.translate(x,i*1024+y)
     ctx.rotate(angle)

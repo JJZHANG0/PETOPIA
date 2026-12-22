@@ -1,3 +1,4 @@
+import { cloudSeats, cloudTaps } from '../cloud-fixtures'
 import { companionFurniture } from './companion-furniture'
 import { companionPath } from './companion-path'
 import { cloudMainland } from '../ground-shapes'
@@ -94,6 +95,8 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   }
   const mainWalk:Point[]=[[-4.9,-.095,17],[-5.8,-.065,12.5],[-5.6,-.075,8.0],[-3.5,-.075,4.5],[0,-.075,2.1],[4.5,-.075,2.2],[8.4,-.075,1.1]]
   walk(mainWalk,3.0)
+  // Stop the inlay before the approaches meet at the meadow.
+  companionPath(w,road,mainWalk,3,7.2,1)
   const overlook:Point[]=[[.72,-.081,13.65],[3.02,-.078,10.76],[5.48,-.078,8.14],[7.49,-.075,5.04],[8.5,-.072,1.45]]
   walk(overlook,2.70)
   const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[5.04,-.13,2.51]]
@@ -103,35 +106,41 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
     green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],6,.42,i===1?.65:i===2?1.02:.77)
   }
-  // Pilot bay between the promenade columns. Keep the other four seats unchanged.
   const fixtures=companionFurniture(w,parent)
-  fixtures.bench(4.61,-.155,4.87,1.16)
-  const flow=fixtures.fountain(.48,-.13,11.05,.61)
+  for(const [x,z,yaw,side] of cloudSeats)fixtures.bench(x,-.155,z,yaw,side)
+  const flows=cloudTaps.map(([x,z,yaw])=>fixtures.fountain(x,-.13,z,yaw))
   companionPath(w,road,overlook,2.7)
   // Leave the central bay open; small asymmetrical clusters flank the walk.
   for(const [x,z,size] of [[3.19,8.13,.47],[3.78,7.86,.28],
-    [7.04,8.86,.39]])fixtures.stone(x,z,size)
+    [7.04,8.86,.39],[-7.77,11.26,.38],[-7.48,10.88,.25],
+    [-3.49,7.05,.41],[-6.12,3.11,.32],[-9.96,-5.38,.43],[-10.27,-5.86,.28],
+    [9.86,-11.32,.36],[6.14,-17.4,.34]])fixtures.stone(x,z,size)
   for(const [x,z,size] of [[-.23,11.48,.78],[.06,11.78,.48],[2.92,7.75,.68],
-    [3.26,7.61,.93],[5.42,3.72,.57],[6.93,9.38,.76],[7.37,9.06,.51]])fixtures.flowers(x,z,size)
+    [3.26,7.61,.93],[5.42,3.72,.57],[6.93,9.38,.76],[7.37,9.06,.51],
+    [-7.97,11.79,.61],[-8.15,10.9,.82],[-7.71,6.51,.66],[-3.24,7.42,.72],
+    [-7.51,3.93,.59],[-6.08,2.69,.69],[-10.04,-2.61,.88],[-10.56,-5.65,.53],
+    [-10.23,-10.3,.82],[9.98,-10.75,.54],[5.64,-17.51,.69]])fixtures.flowers(x,z,size)
   for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
     green.shrub(x+.16,-.10,z+.2,s*.76,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
   }
   for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
-  for(const [x,z,yaw] of [[-8.25,8.4,1.29],[-9.70,.4,1.3],[-10.1,-8.1,1.49],[-8.35,13.3,1.7]])arch.bench(x,-.11,z,yaw)
-  for(const [x,y,z,s] of [[-7.7,0,10.8,1.28],[-8.3,0,4.1,1.25],[7.9,.01,.45,1.38],
+  for(const [x,y,z,s] of [[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
     [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]){
     arch.urn(x,y,z,s);green.shrub(x,y+.78*s,z,s*1.12,true)
   }
 
   // Keep the 5×5 lawn clear; borders follow the outer edges of its walkways.
-  green.border([-10.15,-.13,-16],[-10.15,-.13,-.5],20,.38,1.1)
+  green.border([-10.15,-.13,-16],[-10.47,-.13,-10.68],7,.48,1.02)
+  green.border([-11.43,-.13,-9.9],[-11.31,-.13,-6.62],5,.23,.84)
+  green.border([-10.76,-.13,-5.9],[-10.82,-.13,-2.73],5,.55,.86)
+  green.border([-11.35,-.13,-1.77],[-11.53,-.13,.32],3,.21,.91)
   green.border([9.86,-.13,-15.7],[9.93,-.13,1.5],21,.45,1.12)
   green.border([-7.47,-.13,-17.6],[7.48,-.13,-17.6],19,.52,.95)
   for(const [a,b,s] of [
-    [[-7.22,-.13,16],[-7.56,-.13,8.2],1.40],[[-3.25,-.13,16],[-3.78,-.13,8.8],1.46],
-    [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-7.69,-.13,7],[-5.78,-.13,3.56],1.03],
+    [[-9.53,-.13,15.73],[-9.64,-.13,7.94],1.08],[[-3.25,-.13,16],[-3.78,-.13,8.8],1.46],
+    [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-8.04,-.13,6.47],[-7.83,-.13,3.19],.91],
 
   ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
   // Same plant count as the original border to preserve the seeded landscape.
@@ -161,5 +170,5 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(const [x,y,z,h,pink] of [[-14.5,-.17,8,6.9,0],[-14.3,-.16,-9.2,6.3,0],
     [-12.5,-.17,14.3,7.3,0],[25.6,7.53,-30.0,4.9,1],[30.1,3.99,-13,5.6,0],
     [-14.6,3.2,-24.6,3.9,1]])green.tree(x,y,z,h,!!pink)
-  return {update(elapsed:number){animateWater(elapsed);flow(elapsed)}}
+  return {update(elapsed:number){animateWater(elapsed);for(const flow of flows)flow(elapsed)}}
 }

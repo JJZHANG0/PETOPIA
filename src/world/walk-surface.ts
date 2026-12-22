@@ -1,3 +1,4 @@
+import { cloudFixtures } from './cloud-fixtures'
 import type { IslandId, Plot, Stage } from '../types'
 import { bankHeight, cloudMainland, edgeHeight, islandProfile, shoreWave } from './ground-shapes'
 import { plazaFloor } from './plaza-map'
@@ -31,9 +32,8 @@ const cloudPiers:Circle[] = [
   [-1.75,12.56,.40],[1.1,9.43,.40],[3.55,6.22,.40],[5.04,2.51,.40],
   [-9.1,13.6,.48],[-9.2,9.3,.48],[-10,5.08,.48],[-11,.85,.48],
   [-11.7,-3.38,.48],[-12,-7.6,.48],[-11.9,-11.9,.48],[-11.5,-16.2,.48],
-  [4.27,5.65,.48],[4.61,4.87,.52],[4.96,4.07,.47],
-  [.21,11.24,.33],[.67,10.91,.34],
-  [-8.25,8.4,1],[-9.7,.4,1],[-10.1,-8.1,1],[-8.35,13.3,1],
+  ...cloudFixtures,
+
 ]
 type Path = readonly (readonly [number,number])[]
 const cloudPaths:Path[]=[
