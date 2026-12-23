@@ -1,3 +1,4 @@
+import { cloudFlora } from './cloud-flora'
 import { cloudSeats, cloudTaps } from '../cloud-fixtures'
 import { companionFurniture } from './companion-furniture'
 import { companionPath } from './companion-path'
@@ -104,8 +105,9 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(let i=1;i<loggia.length;i++){
     const a=loggia[i-1],b=loggia[i],top=2.79+Math.hypot(b[0]-a[0],b[2]-a[2])/2.3*1.23+.20
     green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
-    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],6,.42,i===1?.65:i===2?1.02:.77)
+    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],4,.32,.63)
   }
+  cloudFlora(w,parent,west,loggia)
   const fixtures=companionFurniture(w,parent)
   for(const [x,z,yaw,side] of cloudSeats)fixtures.bench(x,-.155,z,yaw,side)
   const flows=cloudTaps.map(([x,z,yaw])=>fixtures.fountain(x,-.13,z,yaw))
@@ -121,7 +123,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     [-7.51,3.93,.59],[-6.08,2.69,.69],[-10.04,-2.61,.88],[-10.56,-5.65,.53],
     [-10.23,-10.3,.82],[9.98,-10.75,.54],[5.64,-17.51,.69]])fixtures.flowers(x,z,size)
   for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
-    green.shrub(x+.16,-.10,z+.2,s*.76,true);green.shrub(x+.38,-.10,z-.39,s*.86,true)
+    green.shrub(x+.38,-.13,z-.39,s*.74,false)
   }
   for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
@@ -139,8 +141,8 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   green.border([9.86,-.13,-15.7],[9.93,-.13,1.5],21,.45,1.12)
   green.border([-7.47,-.13,-17.6],[7.48,-.13,-17.6],19,.52,.95)
   for(const [a,b,s] of [
-    [[-9.53,-.13,15.73],[-9.64,-.13,7.94],1.08],[[-3.25,-.13,16],[-3.78,-.13,8.8],1.46],
-    [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-8.04,-.13,6.47],[-7.83,-.13,3.19],.91],
+    [[-9.53,-.13,15.73],[-9.64,-.13,7.94],.74],[[-3.09,-.13,16],[-3.28,-.13,8.8],.85],
+    [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-8.84,-.13,6.47],[-8.39,-.13,3.19],.69],
 
   ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
   // Same plant count as the original border to preserve the seeded landscape.
