@@ -172,5 +172,6 @@ export class CloudArchitecture {
     w.put(g,geo,w.stone,cream,[x,lantern+.80,z],[.51,.43,.51])
     const finial=turning(w,[[0,.16],[.13,.20],[.25,.12],[.41,.075],[.48,.12],[.53,.075],[.91,.012]],18)
     w.put(g,finial,w.brass,brass,[x,lantern+1.16,z],[1,1,1])
+    return columns.map(([px,,pz]):Point=>[px,baseY,pz])
   }
 }

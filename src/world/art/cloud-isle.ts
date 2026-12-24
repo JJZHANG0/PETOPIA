@@ -76,7 +76,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   levels.forEach(land=>cloudLand(w,terraces,land,rock))
   const animateWater=cloudWater(w,terraces,rock)
 
-  arch.rotunda(17.4,7.65,-28.7)
+  const pavilion=arch.rotunda(17.4,7.65,-28.7)
   staircase(w,road,17.4,-23.70,7.44,3.65,5,.17,.39)
   arch.bridge([-8.6,3.32,-23.8],[8.1,3.32,-23.8],4,2.44)
   arch.bridge([27.1,3.98,-8.5],[28.2,3.98,2.1],3,2.08)
@@ -121,7 +121,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
   const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
     [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
-  cloudFlora(w,parent,west,loggia,urns)
+  cloudFlora(w,parent,west,loggia,east,pavilion,urns)
   for(const [x,y,z,s] of urns){
     arch.urn(x,y,z,s)
   }

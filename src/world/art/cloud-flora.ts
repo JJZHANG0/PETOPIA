@@ -20,12 +20,57 @@ const beds:Record<Exclude<Plant,'vine'>,Point[]>={
   magnolia:[[-12.36,11.18,1.15],[-14.8,-5.52,1.1],[6.11,-18.43,1.12]],
 }
 
-export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],urns:[number,number,number,number][]){
+export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],east:Point[],pavilion:Point[],urns:[number,number,number,number][]){
   const group=w.group('Cloud Garden • V3',parent)
-  const vines:[Point,Point,number,number][]=[
+  type Vine=[base:Point,toward:Point,width:number,height:number]
+  const vines:Vine[]=[
     [west[0],west[1],1.25,1.13],[west[3],west[4],1.25,1.13],
     [west[6],west[7],1.25,1.13],[loggia[0],loggia[1],1,1],[loggia[2],loggia[3],1,1],
   ]
+  // Reverse the running direction without putting the blooms behind the arch.
+  const reverse:Vine[]=[
+    [west[2],west[1],1.24,1.08],[west[5],west[4],1.24,1.12],
+    [east[2],east[3],.97,.93],
+  ]
+  vines.push([east[1],east[0],.96,.94],[east[4],east[3],.98,.92])
+
+  function plantVines(source:T.BufferGeometry,placements:Vine[],name:string,mirror=false,short=false){
+    const geometry=mirror||short?w.geometry(source.clone()):source
+    if(short){
+      // Stretch the spiral to the taller shafts but stop the crown below the roof drum.
+      const p=geometry.getAttribute('position')
+      for(let i=0;i<p.count;i++){
+        const y=p.getY(i)
+        p.setY(i,Math.min(y,2.92)*3.84/2.92+Math.max(0,y-2.92)*.54)
+        p.setX(i,p.getX(i)*(1-.26*T.MathUtils.smoothstep(y,2.9,3.8)))
+      }
+    }
+    if(mirror){
+      // Reflect geometry and winding together. Instance transforms stay right-handed.
+      geometry.scale(-1,1,1)
+      const idx=geometry.getIndex()!
+      for(let i=0;i<idx.count;i+=3){
+        const first=idx.getX(i)
+        idx.setX(i,idx.getX(i+2))
+        idx.setX(i+2,first)
+      }
+    }
+    geometry.computeVertexNormals()
+    geometry.computeBoundingSphere()
+    geometry.computeBoundingBox()
+    const mesh=new T.InstancedMesh(geometry,w.leaf,placements.length)
+    const pose=new T.Object3D()
+    placements.forEach(([[x,y,z],[tx,,tz],width,height],i)=>{
+      pose.position.set(x,y,z)
+      pose.rotation.y=Math.atan2(z-tz,tx-x)+(mirror?Math.PI:0)
+      pose.scale.set(width,height,width)
+      pose.updateMatrix()
+      mesh.setMatrixAt(i,pose.matrix)
+    })
+    mesh.receiveShadow=true
+    mesh.name=name
+    group.add(mesh)
+  }
   // Ground and raised planters share the same instanced hydrangeas.
   const locations=(key:Exclude<Plant,'vine'>)=>{
     const rows=beds[key].map(([x,z,s])=>[x,-.19,z,s])
@@ -43,7 +88,6 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
       const geo=w.geometry(model.geometry)
 
       const key=model.name as Plant
-      const rows=key==='vine'?[]:locations(key)
       if(key==='vine'){
         // The crown follows the exposed face of the arch. Keep the lower spiral intact.
         const p=geo.getAttribute('position')
@@ -54,29 +98,27 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
           const crown=T.MathUtils.smoothstep(y,3,3.3)
           p.setZ(i,T.MathUtils.lerp(z,face,Math.max(blend,crown)))
         }
-        geo.computeBoundingBox()
-        geo.computeBoundingSphere()
+        plantVines(geo,reverse,'Reversed arcades',true)
+        plantVines(geo,[
+          [pavilion[0],pavilion[1],1.04,1],
+          [pavilion[2],pavilion[1],1.04,1],
+          [pavilion[5],pavilion[4],1.04,1],
+        ],'Rotunda garlands',false,true)
+        plantVines(geo,[[pavilion[7],pavilion[6],1.04,1]],'Rotunda west',true,true)
+        plantVines(geo,vines,'vine')
+        return
       }
       geo.computeVertexNormals()
-      const mesh=new T.InstancedMesh(geo,w.leaf,key==='vine'?vines.length:rows.length)
+      const rows=locations(key)
+      const mesh=new T.InstancedMesh(geo,w.leaf,rows.length)
       const pose=new T.Object3D()
-      if(key==='vine'){
-        vines.forEach(([[x,y,z],[tx,,tz],width,height],i)=>{
-          pose.position.set(x,y,z)
-          pose.rotation.y=Math.atan2(z-tz,tx-x)
-          pose.scale.set(width,height,width)
-          pose.updateMatrix()
-          mesh.setMatrixAt(i,pose.matrix)
-        })
-      }else{
-        rows.forEach(([x,y,z,s],i)=>{
-          pose.position.set(x,y,z)
-          pose.rotation.y=i*2.4+x
-          pose.scale.setScalar(s)
-          pose.updateMatrix()
-          mesh.setMatrixAt(i,pose.matrix)
-        })
-      }
+      rows.forEach(([x,y,z,s],i)=>{
+        pose.position.set(x,y,z)
+        pose.rotation.y=i*2.4+x
+        pose.scale.setScalar(s)
+        pose.updateMatrix()
+        mesh.setMatrixAt(i,pose.matrix)
+      })
       mesh.receiveShadow=true
       mesh.name=key
       group.add(mesh)
