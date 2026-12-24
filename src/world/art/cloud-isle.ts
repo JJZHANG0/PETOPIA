@@ -10,7 +10,7 @@ import { Workshop, buffered, randomSequence, type Point } from './workshop'
 import type { Island } from './terrain'
 import { cloudLand, limestone } from './cloud-rock'
 import { CloudArchitecture } from './cloud-architecture'
-import { cloudWater, waterShelves } from './cloud-water'
+import { cloudWater, waterShelves, poolSection } from './cloud-water'
 import { cloudPlanting } from './cloud-planting'
 
 const tau=Math.PI*2
@@ -99,10 +99,6 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   walk(overlook,2.70)
   const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[5.04,-.13,2.51]]
   arch.arcade(loggia,2.92,.49,'Cloud promenade loggia')
-  for(let i=1;i<loggia.length;i++){
-    const a=loggia[i-1],b=loggia[i]
-    green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],4,.32,.63)
-  }
   const fixtures=companionFurniture(w,parent)
   for(const [x,z,yaw,side] of cloudSeats)fixtures.bench(x,-.155,z,yaw,side)
   const flows=cloudTaps.map(([x,z,yaw])=>fixtures.fountain(x,-.13,z,yaw))
@@ -123,7 +119,6 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
     [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
   const meadow=plantMeadow(turf,banks,fixtures.flowers)
-  cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)
   // Check trunks against oriented hedge footprints on the same level.
   function clearPlanting(x:number,y:number,z:number,r:number){
     if(x>-9.1&&x<8.6&&Math.abs(z+23.8)<1.4+r)return false
@@ -139,25 +134,52 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     arch.urn(x,y,z,s)
   }
 
+  // Use the same instanced ground cover as the flower beds. Sample the
+  // intended shelf only, since several terraces overlap in plan view.
+  const coverRng=randomSequence(6023),probe=new T.Raycaster()
+  probe.ray.direction.set(0,-1,0)
+  function cover(surface:T.Mesh,x:number,z:number,size:number,fern:boolean){
+    probe.ray.origin.set(x,16,z)
+    const hit=probe.intersectObject(surface,false)[0]
+    if(!hit)return
+    const y=hit.point.y
+    meadow.tuft.push([x,y-.015,z,size,coverRng()*tau])
+    if(fern)meadow.fern.push([x,y-.035,z,size*1.04,coverRng()*tau])
+  }
+  function border(a:Point,b:Point,count:number,spread:number,size:number){
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count
+      const x=a[0]+(b[0]-a[0])*t+(coverRng()-.5)*spread
+      const z=a[2]+(b[2]-a[2])*t+(coverRng()-.5)*spread
+      cover(turf[0],x,z,size*(.74+coverRng()*.42),i%3!==1)
+    }
+  }
+  for(let i=1;i<loggia.length;i++){
+    const a=loggia[i-1],b=loggia[i]
+    border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],4,.32,.63)
+  }
   // Keep the 5×5 lawn clear; borders follow the outer edges of its walkways.
-  green.border([-10.15,-.13,-16],[-10.47,-.13,-10.68],7,.48,1.02)
-  green.border([-11.43,-.13,-9.9],[-11.31,-.13,-6.62],5,.23,.84)
-  green.border([-10.76,-.13,-5.9],[-10.82,-.13,-2.73],5,.55,.86)
-  green.border([-11.35,-.13,-1.77],[-11.53,-.13,.32],3,.21,.91)
-  green.border([9.86,-.13,-15.7],[9.93,-.13,1.5],21,.45,1.12)
-  green.border([-7.47,-.13,-17.6],[7.48,-.13,-17.6],19,.52,.95)
+  border([-10.15,-.13,-16],[-10.47,-.13,-10.68],7,.48,1.02)
+  border([-11.43,-.13,-9.9],[-11.31,-.13,-6.62],5,.23,.84)
+  border([-10.76,-.13,-5.9],[-10.82,-.13,-2.73],5,.55,.86)
+  border([-11.35,-.13,-1.77],[-11.53,-.13,.32],3,.21,.91)
+  border([9.86,-.13,-15.7],[9.93,-.13,1.5],21,.45,1.12)
+  border([-7.47,-.13,-17.6],[7.48,-.13,-17.6],19,.52,.95)
   for(const [a,b,s] of [
     [[-9.53,-.13,15.73],[-9.64,-.13,7.94],.74],[[-3.09,-.13,16],[-3.28,-.13,8.8],.85],
     [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-8.84,-.13,6.47],[-8.39,-.13,3.19],.69],
 
-  ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
-  green.border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
+  ] as [Point,Point,number][])border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
+  border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
   for(const [j,s] of waterShelves.entries()){
     for(const side of [-1,1]){
-      const off=side*(s.stream*.5+.72)
-      green.border([s.x+off,s.y+.04,s.z-1.12],[s.x+off*1.08,s.y+.04,s.z-s.length*.74],9,.75,1.27)
-      const x=s.x+side*(s.stream*.5+1.65)
-      green.border([x,s.y+.08,s.z-.63],[s.x+side*s.width*.36,s.y+.08,s.z-1.30],5,.5,.85)
+      // Follow the actual pool contour so roots stay on the dry bank.
+      for(let k=0;k<12;k++){
+        const t=.24+(.65/12)*(k+coverRng()*.65)
+        const {cx,width,z}=poolSection(s,t)
+        const x=cx+side*(width+.35+coverRng()*.47)
+        cover(banks[j],x,z,.82+coverRng()*.4,coverRng()<.66)
+      }
       if(j<4 && !(side===1&&j===2))green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
     }
   }
@@ -181,12 +203,13 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       const height=(i<=2?3.4:2.85)+rng()*3.7
       if(!clearOfArcades(x,z,height*.23)||!clearPlanting(x,land.y,z,.21*height))continue
       green.cypress(x,land.y,z,height)
-      if(j%3===0)green.shrub(x+.45,land.y,z-.4,1.7)
+      if(j%3===0)cover(turf[i],x+.45,z-.4,1.35,true)
     }
   }
   for(const [x,y,z,h,pink] of [[-15.18,-.19,6.9,5.65,0],[-16.16,-.2,-10.45,5.1,0],
     [25.6,7.53,-30.0,4.9,1],[32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
     if(clearOfArcades(x,z,h*.72)&&clearPlanting(x,y,z,.45))green.tree(x,y,z,h,!!pink)
   }
+  cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)
   return {update(elapsed:number){animateWater(elapsed);for(const flow of flows)flow(elapsed)}}
 }

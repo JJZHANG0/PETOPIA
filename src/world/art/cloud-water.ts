@@ -51,13 +51,18 @@ function terrace(w:Workshop,g:T.Group,s:WaterShelf,seed:number,rock:T.Material) 
   return skin
 }
 
+export function poolSection(s:WaterShelf,t:number){
+  const z=s.z-s.length+.46+(s.length-.26)*t
+  const width=s.stream*(.53+.16*Math.sin(t*Math.PI)+.03*Math.cos(t*tau))
+  const cx=s.x+.14*Math.sin(t*tau)
+  return {cx,width,z}
+}
+
 function pool(w:Workshop,g:T.Group,s:WaterShelf) {
   // Narrow plunge pool opens out towards the next lip, with an irregular waterline.
   const p:number[]=[],uv:number[]=[],i:number[]=[],rows=19,cols=9
   for(let r=0;r<=rows;r++) {
-    const t=r/rows,z=s.z-s.length+.46+(s.length-.26)*t
-    const width=s.stream*(.53+.16*Math.sin(t*Math.PI)+.03*Math.cos(t*tau))
-    const cx=s.x+.14*Math.sin(t*tau)
+    const {cx,width,z}=poolSection(s,r/rows)
     for(let c=0;c<=cols;c++){
       const u=c/cols, x=cx+(u*2-1)*width
       p.push(x,s.y+.105,z);uv.push(x*.097,z*.097)
