@@ -122,7 +122,19 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
   const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
     [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
-  cloudFlora(w,parent,west,loggia,east,pavilion,urns,plantMeadow(turf,banks,fixtures.flowers))
+  const meadow=plantMeadow(turf,banks,fixtures.flowers)
+  cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)
+  // Check trunks against oriented hedge footprints on the same level.
+  function clearPlanting(x:number,y:number,z:number,r:number){
+    if(x>-9.1&&x<8.6&&Math.abs(z+23.8)<1.4+r)return false
+    return meadow.boxwood.every(([cx,cy,cz,width,yaw,,depth])=>{
+      if(Math.abs(y-cy)>1.1)return true
+      const dx=x-cx,dz=z-cz,c=Math.cos(yaw),s=Math.sin(yaw)
+      const u=Math.max(0,Math.abs(dx*c-dz*s)-width*.55)
+      const v=Math.max(0,Math.abs(dx*s+dz*c)-depth*.55)
+      return Math.hypot(u,v)>r
+    })
+  }
   for(const [x,y,z,s] of urns){
     arch.urn(x,y,z,s)
   }
@@ -167,14 +179,14 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       if(i===1 && z>-25.8 && x>12.5 && x<22.9)continue
       if(i===2 && x<30 && z>-21.5)continue
       const height=(i<=2?3.4:2.85)+rng()*3.7
-      if(!clearOfArcades(x,z,height*.23))continue
+      if(!clearOfArcades(x,z,height*.23)||!clearPlanting(x,land.y,z,.21*height))continue
       green.cypress(x,land.y,z,height)
       if(j%3===0)green.shrub(x+.45,land.y,z-.4,1.7)
     }
   }
   for(const [x,y,z,h,pink] of [[-15.18,-.19,6.9,5.65,0],[-16.16,-.2,-10.45,5.1,0],
     [25.6,7.53,-30.0,4.9,1],[32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
-    if(clearOfArcades(x,z,h*.72))green.tree(x,y,z,h,!!pink)
+    if(clearOfArcades(x,z,h*.72)&&clearPlanting(x,y,z,.45))green.tree(x,y,z,h,!!pink)
   }
   return {update(elapsed:number){animateWater(elapsed);for(const flow of flows)flow(elapsed)}}
 }

@@ -54,33 +54,68 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
       }
     }
   }
-  // Join rectangular modules end to end. Sample elevation along each run.
-  function hedge(island:number,x:number,z:number,yaw:number,length:number,depth:number){
-    const count=Math.ceil(length/1.25),pitch=length/count
-    for(let i=0;i<count;i++){
-      const t=(i+.5)*pitch-length/2,px=x+t*Math.cos(yaw),pz=z-t*Math.sin(yaw)
+  // Layout in plan view. Width follows the local X axis, depth the local Z.
+  function block(island:number,x:number,z:number,width:number,depth:number,height:number,yaw=0){
+    ray.ray.origin.set(x,16,z)
+    const hit=ray.intersectObject(turf[island],false)[0]
+    if(hit)rows.boxwood.push([x,hit.point.y-.07,z,width,yaw,height,depth])
+  }
+
+  // Tilted squares with a low floral apron. Keep the corners exposed.
+  function parterre(island:number,x:number,z:number,size:number,phase:number){
+    const angle=Math.PI/4
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const a=size*.32
+      block(island,x+(i+j)*a,z+(i-j)*a,size*.91,size*.91,.79*size,angle)
+    }
+    for(let k=0;k<24;k++){
+      const theta=k*Math.PI/12,c=Math.cos(theta),s=Math.sin(theta)
+      const r=size*(1.31/(Math.abs(c)+Math.abs(s))+.23)
+      const px=x+c*r,pz=z+s*r
       ray.ray.origin.set(px,16,pz)
       const hit=ray.intersectObject(turf[island],false)[0]
-      if(hit)rows.boxwood.push([px,hit.point.y-.08,pz,pitch,yaw,.76,depth])
+      if(!hit)continue
+      const y=hit.point.y
+      if(k%3===1){
+        const kind=(k+phase)%2?'blue':'lilac'
+        rows[kind].push([px,y-.04,pz,.52*size,theta])
+      }else flowers(px,pz,.68*size,y)
     }
   }
-  hedge(0,-.28,-20.67,0,11.8,.88)
-  hedge(0,-5.75,-20.02,Math.PI/2,1.02,.88)
-  hedge(0,5.19,-20.02,Math.PI/2,1.02,.88)
-  hedge(2,28.16,-14.67,Math.PI/2,8.7,.74)
-  hedge(2,31.32,-11.87,Math.PI/2,7.55,1.05)
-  hedge(3,-12.53,-25.26,.33,4.18,.88)
-  hedge(1,12.12,-27.1,.42,3.35,.8)
-  hedge(1,22.51,-26.84,-.4,3.35,.8)
+  parterre(0,-4.42,-19.84,1.04,0)
+  parterre(0,-.43,-19.84,1.23,1)
+  parterre(0,3.56,-19.84,1.04,0)
+  parterre(3,-12.24,-24.68,1.02,1)
+
+  // PETOPIA monogram. Read from the cascade, +X points up and +Z right.
+  const letter=['11111','10001','10001','11111','10000','10000','10000']
+  const pitch=.51
+  letter.forEach((line,r)=>{
+    for(const match of line.matchAll(/1+/g)){
+      const length=match[0].length
+      block(2,26.76+(3-r)*pitch,-13.92+(match.index!+(length-1)/2-2)*pitch,
+        pitch,pitch*length,.61)
+    }
+  })
+  // Short clipped edging directly against each side of the bridge approach.
+  for(const side of [-1,1]){
+    for(const z of [-6.65,-5.59,-4.53]){
+      block(2,27.1+(z+8.5)*1.1/10.6+side*1.41,z,1.06,.48,.5,Math.atan2(-10.6,1.1))
+    }
+  }
+  // Frame the rotunda steps, following the circular plinth.
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+    const a=side*(.76+i*.209)
+    block(1,17.4+4.82*Math.sin(a),-28.7+4.82*Math.cos(a),1.01,.57,.55,a)
+  }
   const groups:[number,PointWithAngle[]][]=[
     // Behind the memorial path, with a gap between the bridge piers.
-    [0,[[-5.23,-19.38,.13,1.18],[-2.91,-21.4,-.36,.97],[-.6,-19.57,-.09,1.2],
-        [3.25,-19.5,.23,1.08],[6.18,-20.38,.15,.9]]],
+    [0,[[-2.44,-19.39,0,.72],[1.58,-19.43,0,.72],[5.74,-20.36,.15,.76]]],
     // Across the waterfall, flowers face the water and wrap the stone arcade.
-    [2,[[27.26,-18.6,-1.42,1.04],[28.24,-14.67,-1.83,.93],[27.1,-11.08,-1.38,1.12],
-        [29.67,-5.07,-1.56,.96],[30.88,-8.83,-1.2,1.18],[31.04,-15.25,-1.62,1.16]]],
-    [3,[[-14.23,-23.19,.33,.97],[-10.45,-25.44,-.12,.93],[-8.46,-21.87,.35,.88]]],
-    [1,[[12.06,-26.43,.42,.84],[22.65,-26.03,-.4,.92]]],
+    [2,[[27.26,-18.6,-1.42,1.04],[26.81,-15.99,-1.47,.9],[27.11,-10.73,-1.54,.8],
+        [30.16,-5.07,-1.56,.91],[30.88,-8.83,-1.2,1.18],[31.04,-15.25,-1.62,1.16]]],
+    [3,[[-14.74,-23.19,.33,.74],[-9.86,-25.85,-.12,.66],[-8.46,-21.87,.35,.88]]],
+    [1,[[12.28,-25.87,.69,.76],[22.54,-25.87,-.69,.76]]],
   ]
   for(const [island,patches] of groups)patches.forEach((patch,i)=>bed(turf[island],patch,i))
   // Low accents on the dry ledges, set back from the cascade lips.
