@@ -1,3 +1,4 @@
+import { cloudBorder, gateOffset } from '../cloud-border'
 import * as T from 'three'
 import { randomSequence, type Point } from './workshop'
 
@@ -24,9 +25,6 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
       else rows[key].push([px,y-(key==='tuft'?.012:.045),pz,scale*size,key==='boxwood'?angle:rng()*6.28])
     }
     const sign=index%2?1:-1
-    if(index%3!==1){
-      for(let j=0;j<(index%2?2:3);j++)plant('boxwood',(j-1)*.8,-.65,.83)
-    }
     plant('azalea',-.82*sign,.04,.89)
     plant(index%3?'blue':'lilac',.31*sign,.15,.87)
     if(index%2===0)plant('lilac',1.04*sign,-.01,.62)
@@ -37,6 +35,43 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
     // Alternate the depth of the fringe so no rectangular sod seams remain.
     for(let j=0;j<13;j++)plant('tuft',(rng()-.5)*4.3,.14+rng()*1.49,.76+rng()*.68)
   }
+  // One low clipped run on each side of a flower pocket. The three
+  // intervals end at the lamp bases or the clear width of a gate.
+  const {radius,gateHalfWidth}=cloudBorder
+  const inner=gateOffset-gateHalfWidth,outer=gateOffset+gateHalfWidth
+  for(const side of [-1,1])for(const vertical of [false,true]){
+    const yaw=vertical?Math.PI/2:0
+    const at=(t:number)=>vertical?[side*radius,-8+t]:[t,-8+side*radius]
+    for(const [a,b] of [[-7.29,-outer],[-inner,inner],[outer,7.29]]){
+      const mid=(a+b)/2,flowerWidth=1.13,len=(b-a-flowerWidth)/2
+      for(const u of [a+len/2,b-len/2]){
+        const [x,z]=at(u)
+        rows.boxwood.push([x,-.022,z,len*.96,yaw,.51,cloudBorder.depth])
+      }
+      for(const d of [-.26,.26]){
+        const [x,z]=at(mid+d)
+        rows[d<0?'blue':'lilac'].push([x,-.018,z,.54,yaw+d*3])
+      }
+    }
+  }
+  // Join rectangular modules end to end. Sample elevation along each run.
+  function hedge(island:number,x:number,z:number,yaw:number,length:number,depth:number){
+    const count=Math.ceil(length/1.25),pitch=length/count
+    for(let i=0;i<count;i++){
+      const t=(i+.5)*pitch-length/2,px=x+t*Math.cos(yaw),pz=z-t*Math.sin(yaw)
+      ray.ray.origin.set(px,16,pz)
+      const hit=ray.intersectObject(turf[island],false)[0]
+      if(hit)rows.boxwood.push([px,hit.point.y-.08,pz,pitch,yaw,.76,depth])
+    }
+  }
+  hedge(0,-.28,-20.67,0,11.8,.88)
+  hedge(0,-5.75,-20.02,Math.PI/2,1.02,.88)
+  hedge(0,5.19,-20.02,Math.PI/2,1.02,.88)
+  hedge(2,28.16,-14.67,Math.PI/2,8.7,.74)
+  hedge(2,31.32,-11.87,Math.PI/2,7.55,1.05)
+  hedge(3,-12.53,-25.26,.33,4.18,.88)
+  hedge(1,12.12,-27.1,.42,3.35,.8)
+  hedge(1,22.51,-26.84,-.4,3.35,.8)
   const groups:[number,PointWithAngle[]][]=[
     // Behind the memorial path, with a gap between the bridge piers.
     [0,[[-5.23,-19.38,.13,1.18],[-2.91,-21.4,-.36,.97],[-.6,-19.57,-.09,1.2],

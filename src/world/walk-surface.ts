@@ -1,3 +1,4 @@
+import { cloudBorder, gateOffset, directoryX } from './cloud-border'
 import { cloudFixtures } from './cloud-fixtures'
 import type { IslandId, Plot, Stage } from '../types'
 import { bankHeight, cloudMainland, edgeHeight, islandProfile, shoreWave } from './ground-shapes'
@@ -112,8 +113,18 @@ export function canPassMemorials(stage:Stage, island:IslandId, plots:readonly Pl
 export function groundAt(stage:Stage, island:IslandId, x:number, z:number):number|null {
   if (stage==='public' || stage==='gate') return plazaFloor(x,z)
   const [ox,oy,oz]=lawnOrigins[island], lx=Math.abs(x-ox), lz=Math.abs(z-oz+8)
-  if (Math.abs(x-ox-3.15)<1.15 && Math.abs(z-oz-1.42)<.56) return null
+  if (Math.abs(x-ox-directoryX(island==='cloud-garden'))<1.15 && Math.abs(z-oz-1.42)<.56) return null
   if (Math.abs(lx-7.7)<.6 && Math.abs(lz-7.7)<.6) return null
+  if(island==='cloud-garden'){
+    const along=Math.min(lx,lz)
+    // Allow a shallow overlap with foliage so the outer aisle remains usable
+    // even when every plinth is present.
+    const hedgeClearance=cloudBorder.depth/2+clearance-.08
+    const edgeDistance=Math.abs(Math.max(lx,lz)-cloudBorder.radius)
+    const inGate=Math.abs(along-gateOffset)<=cloudBorder.gateHalfWidth-clearance
+    if(inGate && edgeDistance<=.42)return oy+.007
+    if(!inGate && edgeDistance<hedgeClearance)return null
+  }
   if (lx<=7.75 && lz<=7.75) return oy+.001
   if (island==='moonlake' && lx<=8.19 && lz<=8.18) return 1.95
   switch (island) {

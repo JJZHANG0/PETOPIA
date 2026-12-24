@@ -120,10 +120,10 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
       }
       const mesh=new T.InstancedMesh(geo,w.leaf,rows.length)
       const pose=new T.Object3D()
-      rows.forEach(([x,y,z,s,yaw],i)=>{
+      rows.forEach(([x,y,z,s,yaw,height,depth],i)=>{
         pose.position.set(x,y,z)
         pose.rotation.y=yaw??(i*2.4+x)
-        pose.scale.set(s,key==='tuft'?s*1.07:key==='boxwood'?s*.82:s,s)
+        pose.scale.set(s,height??(key==='tuft'?s*1.07:key==='boxwood'?s*.82:s),depth??s)
         pose.updateMatrix()
         mesh.setMatrixAt(i,pose.matrix)
       })

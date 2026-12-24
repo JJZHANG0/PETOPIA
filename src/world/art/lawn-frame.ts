@@ -1,11 +1,12 @@
+import { cloudBorder, gateOffset, directoryX } from '../cloud-border'
 import * as T from 'three'
 import { Workshop } from './workshop'
 import { parkPlants } from './park-plants'
 
-export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number]){
+export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number],cloud=false){
   const g=w.group('Memorial meadow · hedge, four corner lights and directory',parent)
   g.position.set(...origin)
-  const plants=parkPlants(w,g)
+  const plants=cloud?null:parkPlants(w,g)
   const grass=w.material(w.grass.clone());grass.color.set('#a9bb74')
   const bed=w.geometry(new T.PlaneGeometry(15.5,15.5))
   const uv=bed.getAttribute('uv')
@@ -21,6 +22,17 @@ export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number
       for(const i of [-1,1])for(const j of [-1,1])w.put(g,w.box,w.brass,'#85613e',[x+i*.16,1.038,z+j*.16],[.035,.44,.035])
       w.put(g,roof,w.brass,'#966d47',[x,1.34,z],[1,1,1],[0,Math.PI/4,0])
     }
+    if(!plants){
+      // Three flush paving stones carry each opening to the surrounding walk.
+      for(const offset of [-gateOffset,gateOffset]){
+        for(const k of [-1,0,1]){
+          const a=offset+k*.48,d=s*cloudBorder.radius
+          w.put(g,w.box,w.stone,'#edd8b9',[a,-.037,-8+d],[.465,.088,.84],undefined,false)
+          w.put(g,w.box,w.stone,'#edd8b9',[d,-.037,-8+a],[.84,.088,.465],undefined,false)
+        }
+      }
+      continue
+    }
     for(let i=0;i<35;i++){
       const a=-7.46+i*.437
       for(const [x,z] of [[s*7.6,-8+a],[a,-8+s*7.6]]){
@@ -30,7 +42,7 @@ export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number
     }
   }
   const sign=w.group('Lawn directory',g)
-  sign.position.set(3.15,0,1.42)
+  sign.position.set(directoryX(cloud),0,1.42)
   w.put(sign,w.box,w.stone,'#c8b18a',[0,.09,0],[1.69,.18,.63])
   for(const x of [-.57,.57])w.put(sign,w.box,w.stone,'#d9bd90',[x,.56,0],[.15,.94,.19])
   w.put(sign,w.box,w.brass,'#ab844d',[0,.98,0],[1.82,.81,.15])
