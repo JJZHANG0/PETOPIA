@@ -1,3 +1,4 @@
+import { loggiaEnd, rotunda } from '../cloud-architecture-layout'
 import { plantMeadow } from './cloud-meadow'
 import { cloudFlora } from './cloud-flora'
 import { cloudSeats, cloudTaps } from '../cloud-fixtures'
@@ -76,16 +77,14 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const turf=levels.map(land=>cloudLand(w,terraces,land,rock))
   const {banks,animateWater}=cloudWater(w,terraces,rock)
 
-  const pavilion=arch.rotunda(17.4,7.65,-28.7)
-  staircase(w,road,17.4,-23.70,7.44,3.65,5,.17,.39)
+  const pavilion=arch.rotunda(rotunda.x,rotunda.ground+.12,rotunda.z)
+  staircase(w,road,rotunda.x,rotunda.z+5,rotunda.ground-.09,3.65,5,.17,.39)
   arch.bridge([-8.6,3.32,-23.8],[8.1,3.32,-23.8],4,2.44)
   arch.bridge([27.1,3.98,-8.5],[28.2,3.98,2.1],3,2.08)
-  arch.railing([23.4,7.54,-22.6],[27.6,7.54,-25.8])
-  arch.railing([9.3,4.56,-14.9],[13.9,4.56,-14.9])
 
   const west:Point[]=[[-9.1,-.11,13.6],[-9.2,-.13,9.3],[-10,-.13,5.08],
     [-11,-.13,.85],[-11.7,-.13,-3.38],[-12,-.13,-7.60],[-11.9,-.13,-11.9],[-11.5,-.13,-16.2]]
-  const east:Point[]=[[27.6,4.05,-3.6],[28.4,4.05,-7.8],[29.0,4.05,-12.0],[29.2,4.05,-16.2],[29.0,4.05,-20.4]]
+  const east:Point[]=[[28.4,4.05,-9.32],[29.0,4.05,-12.54],[29.2,4.05,-16.23],[29.0,4.05,-20.4]]
   const rear:Point[]=[[-16.0,3.24,-25],[-12.7,3.24,-26.6],[-9.1,3.24,-27.6],[-5.4,3.24,-27.9]]
   for(const [points,h,d] of [[west,3.30,.61],[east,2.69,.46],[rear,2.51,.44]] as const){
     arch.arcade(points,h,d)
@@ -96,7 +95,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   companionPath(w,road,mainWalk,3,7.2,1)
   const overlook:Point[]=[[.72,-.081,13.65],[3.02,-.078,10.76],[5.48,-.078,8.14],[7.49,-.075,5.04],[8.5,-.072,1.45]]
   walk(overlook,2.70)
-  const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[5.04,-.13,2.51]]
+  const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[loggiaEnd[0],-.13,loggiaEnd[1]]]
   arch.arcade(loggia,2.92,.49,'Cloud promenade loggia')
   const fixtures=companionFurniture(w,parent)
   for(const [x,z,yaw,side] of cloudSeats)fixtures.bench(x,-.155,z,yaw,side)
@@ -115,8 +114,11 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
-  const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
-    [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
+  const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38]]
+  // Keep each basin and its hydrangea together on the upper lawn.
+  for(const [side,front,size] of [[-1,5.94,1.05],[1,5.94,1.04],[-1,4.52,1.2],[1,4.52,1.2]]){
+    urns.push([rotunda.x+side*2.68,rotunda.ground-.012,rotunda.z+front,size])
+  }
   const meadow=plantMeadow(turf,banks,fixtures.flowers)
   // Check trunks against oriented hedge footprints on the same level.
   function clearPlanting(x:number,y:number,z:number,r:number){
@@ -205,13 +207,17 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       if(i===1 && z>-25.8 && x>12.5 && x<22.9)continue
       if(i===2 && x<30 && z>-21.5)continue
       const height=(i<=2?3.4:2.85)+rng()*3.7
+      // Keep the two existing flower beds open after shifting the hedge.
+      if(i===1 && Math.hypot(Math.abs(x-rotunda.x)-5.13,z+25.87)<1.15)continue
       if(!clearOfArcades(x,z,height*.23)||!clearPlanting(x,land.y,z,.21*height))continue
-      plantTree('juniper',x,land.y,z,height)
-      if(j%3===0)cover(turf[i],x+.45,z-.4,1.35,true)
+      // Keep the seeded tree sequence intact while clearing the rear roofline.
+      const treeZ=i===1 && Math.hypot(x-rotunda.x,z-rotunda.z)<5.6 ? z-.85 : z
+      plantTree('juniper',x,land.y,treeZ,height)
+      if(j%3===0)cover(turf[i],x+.45,treeZ-.4,1.35,true)
     }
   }
   for(const [x,y,z,h,pink] of [[-15.18,-.19,6.9,5.65,0],[-16.16,-.2,-10.45,5.1,0],
-    [25.6,7.53,-30.0,4.9,1],[32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
+    [32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
     if(clearOfArcades(x,z,h*.72)&&clearPlanting(x,y,z,.45))plantTree(pink?'cherry':'broadleaf',x,y,z,h)
   }
   cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)

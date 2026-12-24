@@ -1,3 +1,4 @@
+import { rotunda } from '../cloud-architecture-layout'
 import { waterShelves, poolSection } from './cloud-water'
 import { cloudBorder, gateOffset } from '../cloud-border'
 import * as T from 'three'
@@ -111,7 +112,7 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   // Frame the rotunda steps, following the circular plinth.
   for(const side of [-1,1])for(let i=0;i<4;i++){
     const a=side*(.76+i*.209)
-    block(1,17.4+4.82*Math.sin(a),-28.7+4.82*Math.cos(a),1.01,.57,.55,a)
+    block(1,rotunda.x+4.82*Math.sin(a),rotunda.z+4.82*Math.cos(a),1.01,.57,.55,a)
   }
   const groups:[number,PointWithAngle[]][]=[
     // Behind the memorial path, with a gap between the bridge piers.

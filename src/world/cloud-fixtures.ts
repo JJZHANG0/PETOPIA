@@ -2,7 +2,7 @@
  * Local +Z faces the visitor. The last bench value selects the pet side. */
 export const cloudSeats = [
   // Match the road tangent at the closest point on each curved walk.
-  [4.61,4.87,1.01285,1],
+  [4.49,4.80,1.01285,1],
   [-8.24,13.38,1.70132,-1],
   [-8.38,8.04,1.37573,1],
   [-10.36,-.94,Math.PI/2,-1],

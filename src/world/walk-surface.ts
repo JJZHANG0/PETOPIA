@@ -1,3 +1,4 @@
+import { loggiaEnd } from './cloud-architecture-layout'
 import { cloudBorder, gateOffset, directoryX } from './cloud-border'
 import { cloudFixtures } from './cloud-fixtures'
 import type { IslandId, Plot, Stage } from '../types'
@@ -30,7 +31,7 @@ function nearCircle(x:number, z:number, circles:readonly Circle[]) {
 }
 
 const cloudPiers:Circle[] = [
-  [-1.75,12.56,.40],[1.1,9.43,.40],[3.55,6.22,.40],[5.04,2.51,.40],
+  [-1.75,12.56,.40],[1.1,9.43,.40],[3.55,6.22,.40],[...loggiaEnd,.40],
   [-9.1,13.6,.48],[-9.2,9.3,.48],[-10,5.08,.48],[-11,.85,.48],
   [-11.7,-3.38,.48],[-12,-7.6,.48],[-11.9,-11.9,.48],[-11.5,-16.2,.48],
   ...cloudFixtures,

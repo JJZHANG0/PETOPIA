@@ -1,3 +1,4 @@
+import { rotunda } from './cloud-architecture-layout'
 import type { IslandId } from '../types'
 import type { Point } from './art/workshop'
 
@@ -14,7 +15,7 @@ export interface Landmark {
 const landmarks:Record<IslandId,readonly Landmark[]>={
   'cloud-garden':[
     {id:'rotunda',name:'中央古典花园亭',groups:['Domed rotunda'],
-      eye:[13.6,10.45,-11.9],target:[17.4,12.55,-28.7]},
+      eye:[13.6,10.45,rotunda.z+16.8],target:[rotunda.x,12.55,rotunda.z]},
     {id:'cloister',name:'欧式石砌拱廊',groups:['Cloud promenade loggia'],
       eye:[8.38,2.12,12.77],target:[2.08,2.05,7.13]},
     {id:'cascades',name:'层叠瀑布与水池',groups:['Stepped cascade and lily pools'],

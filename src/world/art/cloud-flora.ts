@@ -24,16 +24,18 @@ const beds:Record<Exclude<Plant,'vine'>,Point[]>={
 export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],east:Point[],pavilion:Point[],urns:[number,number,number,number][],meadow:Meadow){
   const group=w.group('Cloud Garden V3',parent)
   type Vine=[base:Point,toward:Point,width:number,height:number]
+  // Scale the trailing canopy with its bay, keeping the stem at column height.
+  const span=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[2]-b[2])
   const vines:Vine[]=[
     [west[0],west[1],1.25,1.13],[west[3],west[4],1.25,1.13],
-    [west[6],west[7],1.25,1.13],[loggia[0],loggia[1],1,1],[loggia[2],loggia[3],1,1],
+    [west[6],west[7],1.25,1.13],[loggia[0],loggia[1],1,1],[loggia[2],loggia[3],span(loggia[2],loggia[3])/4,1],
   ]
   // Reverse the running direction without putting the blooms behind the arch.
   const reverse:Vine[]=[
     [west[2],west[1],1.24,1.08],[west[5],west[4],1.24,1.12],
-    [east[2],east[3],.97,.93],
+    [east[1],east[2],.97*span(east[1],east[2])/4.2,.93],
   ]
-  vines.push([east[1],east[0],.96,.94],[east[4],east[3],.98,.92])
+  vines.push([east[3],east[2],.98*span(east[3],east[2])/4.2,.92])
 
   function plantVines(source:T.BufferGeometry,placements:Vine[],name:string,mirror=false,short=false){
     const geometry=mirror||short?w.geometry(source.clone()):source
