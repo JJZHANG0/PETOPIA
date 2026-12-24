@@ -112,10 +112,10 @@ export function companionFurniture(w:Workshop,parent:T.Group){
     paw(bed,x,-.047,z,s*.56,'#97643d')
   }
   const rng=randomSequence(41)
-  function flowers(x:number,z:number,size:number){
+  function flowers(x:number,z:number,size:number,ground=-.13){
     for(let j=0;j<14;j++){
       const a=j*2.4,r=rng()*size*.43,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r
-      const h=-.13+(.1+rng()*.17)*size
+      const h=ground+(.1+rng()*.17)*size
       w.put(bed,w.orb,w.rough,j%2?'#77954b':'#a6b951',[px,h-.12,pz],[.096,.32,.079],[.6,a,.4],false)
       if(j%3===0){
         for(let i=0;i<5;i++){

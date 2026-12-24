@@ -44,4 +44,5 @@ export function cloudLand(w:Workshop,g:T.Group,land:Island,rock:T.Material) {
   }
   const cliff=new T.Mesh(w.geometry(buffered(positions,indices,tints,tex)),rock)
   cliff.castShadow=cliff.receiveShadow=true;g.add(cliff)
+  return top
 }

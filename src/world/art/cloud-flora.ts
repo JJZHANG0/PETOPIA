@@ -1,3 +1,4 @@
+import type { Meadow } from './cloud-meadow'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { sitePath } from '../../site-path'
@@ -20,7 +21,7 @@ const beds:Record<Exclude<Plant,'vine'>,Point[]>={
   magnolia:[[-12.36,11.18,1.15],[-14.8,-5.52,1.1],[6.11,-18.43,1.12]],
 }
 
-export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],east:Point[],pavilion:Point[],urns:[number,number,number,number][]){
+export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],east:Point[],pavilion:Point[],urns:[number,number,number,number][],meadow:Meadow){
   const group=w.group('Cloud Garden • V3',parent)
   type Vine=[base:Point,toward:Point,width:number,height:number]
   const vines:Vine[]=[
@@ -77,9 +78,10 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
     urns.forEach(([x,y,z,s],i)=>{
       if(key===(i%2?'blue':'lilac'))rows.push([x,y+.8*s,z,s*.79])
     })
+    if(key!=='magnolia')rows.push(...meadow[key])
     return rows
   }
-  new GLTFLoader().load(sitePath('assets/cloud-isle/flora.glb'),({scene})=>{
+  function populate({scene}:{scene:T.Group}){
     const active=group.parent===parent
     scene.traverse(model=>{
       if(!(model instanceof T.Mesh))return
@@ -87,7 +89,7 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
       if(!active){model.geometry.dispose();return}
       const geo=w.geometry(model.geometry)
 
-      const key=model.name as Plant
+      const key=model.name as Plant|keyof Meadow
       if(key==='vine'){
         // The crown follows the exposed face of the arch. Keep the lower spiral intact.
         const p=geo.getAttribute('position')
@@ -109,13 +111,19 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
         return
       }
       geo.computeVertexNormals()
-      const rows=locations(key)
+      const rows=key==='boxwood'||key==='azalea'||key==='tuft'?meadow[key]:locations(key)
+      if(key==='tuft'){
+        const colors=geo.getAttribute('color')
+        for(let i=0;i<colors.count;i++){
+          colors.setXYZ(i,colors.getX(i)*.64,colors.getY(i)*.81,colors.getZ(i)*.84)
+        }
+      }
       const mesh=new T.InstancedMesh(geo,w.leaf,rows.length)
       const pose=new T.Object3D()
-      rows.forEach(([x,y,z,s],i)=>{
+      rows.forEach(([x,y,z,s,yaw],i)=>{
         pose.position.set(x,y,z)
-        pose.rotation.y=i*2.4+x
-        pose.scale.setScalar(s)
+        pose.rotation.y=yaw??(i*2.4+x)
+        pose.scale.set(s,key==='tuft'?s*1.07:key==='boxwood'?s*.82:s,s)
         pose.updateMatrix()
         mesh.setMatrixAt(i,pose.matrix)
       })
@@ -123,5 +131,10 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
       mesh.name=key
       group.add(mesh)
     })
-  },undefined,error=>console.warn('Cloud Garden planting unavailable',error))
+  }
+  const loader=new GLTFLoader()
+  for(const file of ['flora','meadow']){
+    loader.load(sitePath('assets/cloud-isle/'+file+'.glb'),populate,undefined,
+      error=>console.warn('Cloud Garden planting unavailable',file,error))
+  }
 }

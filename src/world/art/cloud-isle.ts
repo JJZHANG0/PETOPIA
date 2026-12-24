@@ -1,3 +1,4 @@
+import { plantMeadow } from './cloud-meadow'
 import { cloudFlora } from './cloud-flora'
 import { cloudSeats, cloudTaps } from '../cloud-fixtures'
 import { companionFurniture } from './companion-furniture'
@@ -73,8 +74,8 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     {x:49,z:-49,rx:11,rz:6.2,y:7.4,depth:10,seed:37},
   ]
   const rock=limestone(w)
-  levels.forEach(land=>cloudLand(w,terraces,land,rock))
-  const animateWater=cloudWater(w,terraces,rock)
+  const turf=levels.map(land=>cloudLand(w,terraces,land,rock))
+  const {banks,animateWater}=cloudWater(w,terraces,rock)
 
   const pavilion=arch.rotunda(17.4,7.65,-28.7)
   staircase(w,road,17.4,-23.70,7.44,3.65,5,.17,.39)
@@ -121,7 +122,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
   const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
     [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
-  cloudFlora(w,parent,west,loggia,east,pavilion,urns)
+  cloudFlora(w,parent,west,loggia,east,pavilion,urns,plantMeadow(turf,banks,fixtures.flowers))
   for(const [x,y,z,s] of urns){
     arch.urn(x,y,z,s)
   }
@@ -145,7 +146,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       green.border([s.x+off,s.y+.04,s.z-1.12],[s.x+off*1.08,s.y+.04,s.z-s.length*.74],9,.75,1.27)
       const x=s.x+side*(s.stream*.5+1.65)
       green.border([x,s.y+.08,s.z-.63],[s.x+side*s.width*.36,s.y+.08,s.z-1.30],5,.5,.85)
-      if(j<4)green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
+      if(j<4 && !(side===1&&j===2))green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
     }
   }
 

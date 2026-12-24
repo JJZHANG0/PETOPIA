@@ -48,6 +48,7 @@ function terrace(w:Workshop,g:T.Group,s:WaterShelf,seed:number,rock:T.Material) 
     w.put(g,rubble,w.stone,weathered[i%5],[s.x+p.dx*(.975-fall*.13),s.y-fall*depth,center+p.dz*(.975-fall*.13)],
       [sz*(1.2+rng()),sz*.80,sz*(.67+rng())],[rng()*.24,rng()*tau,rng()*.18],false)
   }
+  return skin
 }
 
 function pool(w:Workshop,g:T.Group,s:WaterShelf) {
@@ -138,8 +139,9 @@ export function cloudWater(w:Workshop,parent:T.Group,rock:T.Material) {
   const spray=w.geometry(new T.PlaneGeometry(1,1)),pad=w.geometry(new T.CircleGeometry(.5,22,.09,tau-.23))
   const petal=w.geometry(new T.SphereGeometry(.5,7,4))
   const rng=randomSequence(19412)
+  const banks:T.Mesh[]=[]
   waterShelves.forEach((s,j)=>{
-    terrace(w,g,s,55+j*3,rock);pool(w,g,s)
+    banks.push(terrace(w,g,s,55+j*3,rock));pool(w,g,s)
     if(j%2===0) veil(w,g,s,s.stream,0,water,j)
     else{
       veil(w,g,s,s.stream*.55,-s.stream*.235,water,j)
@@ -162,5 +164,5 @@ export function cloudWater(w:Workshop,parent:T.Group,rock:T.Material) {
       }
     }
   })
-  return (time:number)=>{water.uniforms.clock.value=time}
+  return {banks,animateWater(time:number){water.uniforms.clock.value=time}}
 }
