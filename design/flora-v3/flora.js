@@ -1,3 +1,4 @@
+import {boxwoodGeometry} from './boxwood.js'
 import * as T from 'three'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -8,6 +9,11 @@ const heights=[5,1,5,4,.65,4,3,6,1.1,6,.48,5,.78,1.6,.48,1.3,6,.85,1.2,1.8,.9,1.
 const greens=[0x477338,0x8aad35,0x275438,0x95ae32,0x749574,0x96aa42,0x80a338,0x608932,0x427837,0x86a936,0x732e48,0x446d28,0x598539,0x315f2c,0xa1c543,0x558327,0x9abd20,0x952844,0x678627,0x5c842b,0xb1c939,0xa0b547,0x568e36,0x658736,0x71963c,0x799932]
 const pink=0xff96bf,cream=0xffefc5,wood=0x855334
 function model(id,variant){
+ if(id===2){
+  const mesh=new T.Mesh(boxwoodGeometry(),new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.88}))
+  mesh.name='PETOPIA_2'
+  return mesh
+ }
  let seed=id*157, pos=[],col=[],idx=[],green=greens[id-1]
  const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296), A=()=>tau*r()
  const tone=(c,k)=>new T.Color(c).multiplyScalar(k)
@@ -76,25 +82,6 @@ function model(id,variant){
  if(id===3){stem(O,Y,.04,.001)
  for(let i=0;i<86;i++){let t=i/90,a=i*2.4,p=V(0,.1+.84*t,0),q=stem(p,add(p,polar(a,.117*(1-t**2),.125)),.009,.002,green)
  for(let j=0;j<15;j++)leaf(p.clone().lerp(q,r()),a+r()*2-1,.047*(1-t),.014,.08+r()*.049,j%3?green:0x52753a)}}
- // Modular clipped hedge, one metre pitch. Dark inner foliage closes the gaps.
- if(id===2){
- for(let side=0;side<5;side++){
- const a=side*tau/4,top=side===4
- const face=(u,v,d)=>top?V(u,.5+d,v):add(polar(a,d,v+.5),polar(a+tau/4,u))
- let j=pos.length/3
- for(let [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])pt(face(u*.469,v*.469,.469),0x416524,.75+v*.25)
- quad(j,j+1,j+2,j+3)
- for(let i=0;i<18;i++)for(let k=0;k<18;k++){
- let u=(i+r())/18-.5,v=(k+r())/18-.5,p=face(u,v,.46+r()*.026)
- for(let f=0;f<2;f++){
- let c=top||v>.3?0x9dbf37:0x68932b
- leaf(p,top?A():a+(f?1:-1)*(.15+r()*1.55),.069,.032,top?.032:-.049+r()*.135,c,.14,2)
- }
- }}
- for(let i=1;i<pos.length;i+=3)pos[i]=(pos[i]-.03)*.97+.03
- for(let i=0;i<pos.length;i+=3){pos[i]*=.96;pos[i+2]*=.96}
- stem(O,V(0,.15,0),.042,.03)
- }
  // A single climbing stem around the column axis, then one trailing arm.
  if(id===7){
  let prev=V(.51,0,0)

@@ -1,3 +1,4 @@
+import { courtGarden,removeCourtPlants } from './art/court-garden'
 import * as T from 'three'
 import { Workshop } from './art/workshop'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -65,8 +66,10 @@ function publicCourt(scene:T.Scene, shadowChanged:()=>void):Area {
   const decoder = new DRACOLoader(new T.LoadingManager().setURLModifier(url=>decoderFiles[url] ?? url))
   decoder.setWorkerLimit(2)
   const loader = new GLTFLoader().setDRACOLoader(decoder)
+  const planting=courtGarden(root,shadowChanged)
   const area:Area = {key:'public', bridges:[], update(){}, dispose(){
     closed = true
+    planting.dispose()
     releaseTree(root)
   }}
   let closed = false
@@ -80,10 +83,12 @@ function publicCourt(scene:T.Scene, shadowChanged:()=>void):Area {
   root.add(sea)
 
   const pending = [...new Set(plazaLayout.map(p=>p.asset))].map(asset => {
+    if(asset==='garden-seat')return
     const placements = plazaLayout.filter(p=>p.asset===asset)
     const url = asset==='petopia-triple-arch' ? gateUrl : sitePath('assets/central-plaza/'+asset+'.glb')
     return loader.loadAsync(url).then(({scene:model}) => {
       if (closed) { releaseTree(model); return }
+      removeCourtPlants(asset,model)
       if (asset==='petopia-triple-arch') instanceGate(model)
       model.traverse(node => {
         if (node instanceof T.Mesh) node.receiveShadow=node.castShadow=true
