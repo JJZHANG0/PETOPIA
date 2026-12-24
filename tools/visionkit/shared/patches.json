@@ -1,0 +1,58 @@
+{
+  "viewer": [
+    [
+      "import * as T from 'three'",
+      "import * as T from 'three'\nimport {frame as vkFrame} from '../../tools/visionkit/shared/probe.mjs'"
+    ],
+    [
+      "function draw(now: number) {",
+      "function draw(now: number) {\n    if(import.meta.env.DEV && (window as any).vkPaused)return"
+    ],
+    [
+      "else renderer.render(scene,camera.camera)",
+      "else renderer.render(scene,camera.camera)\n    if(import.meta.env.DEV)vkFrame(scene,camera.camera,canvas,env.active?.key??stage)"
+    ]
+  ],
+  "art/workshop": [
+    [
+      "type Instance = {",
+      "type Instance = { vk?:string|undefined;"
+    ],
+    [
+      "batch.instances.push({ matrix:",
+      "batch.instances.push({ vk:import.meta.env.DEV?new Error().stack?.split('\\n').filter(x=>x.includes('/src/')&&!x.includes('workshop.ts')).slice(0,3).map(x=>x.replace(/\\?t=\\d+/g,'')).join(' | '):undefined, matrix:"
+    ],
+    [
+      "b.instances.forEach((v, i) =>",
+      "if(import.meta.env.DEV)mesh.userData.vkSites=b.instances.map(v=>v.vk)\n      b.instances.forEach((v, i) =>"
+    ]
+  ],
+  "environment": [
+    [
+      "          batch.name = asset",
+      "          if(import.meta.env.DEV){\n            batch.userData.assetId=asset\n            batch.userData.vkSites=placements.map(p=>'src/world/plaza-layout.json['+plazaLayout.indexOf(p)+']')\n          }\n          batch.name = asset"
+    ],
+    [
+      "          instance.name = p.asset",
+      "          if(import.meta.env.DEV)instance.userData.vkSource='src/world/plaza-layout.json['+plazaLayout.indexOf(p)+']'\n          instance.name = p.asset"
+    ],
+    [
+      "model.add(batch)",
+      "if(import.meta.env.DEV)batch.userData.assetId=model.userData.assetId\n    model.add(batch)"
+    ],
+    [
+      "      model.traverse(node => {",
+      "      if(import.meta.env.DEV)model.userData.assetId=asset\n      model.traverse(node => {"
+    ]
+  ],
+  "art/cloud-flora": [
+    [
+      "    mesh.name=name",
+      "    if(import.meta.env.DEV){mesh.userData.assetId='vine';mesh.userData.vkSource='src/world/art/cloud-flora.ts#plantVines/'+name}\n    mesh.name=name"
+    ],
+    [
+      "      mesh.name=key",
+      "      if(import.meta.env.DEV){mesh.userData.assetId=key;mesh.userData.vkSource='src/world/art/cloud-flora.ts#populate/'+key}\n      mesh.name=key"
+    ]
+  ]
+}

@@ -1,0 +1,5 @@
+{
+ "legacy": "\\blegacy[-_]plant|\\bold[-_]foliage",
+ "approved": "\\bapproved[-_]plant",
+ "exempt": "\\bexempt[-_]plant"
+}

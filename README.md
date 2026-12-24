@@ -67,3 +67,10 @@ pnpm test:browser
 - [数据模型与接口](docs/LEVEL_2_DATA_MODEL.md)
 - [原始素材索引](docs/LEVEL_2_ASSET_GUIDELINES.md)
 - [验证记录](docs/LEVEL_2_TEST_REPORT.md)
+
+
+## VisionKit 本地场景检查
+
+[协作者指南](tools/visionkit/shared/README.md) · [AI 操作说明](tools/visionkit/shared/AI.md)
+
+安装项目依赖后执行 `node tools/visionkit/shared/dev.mjs`。F9 导出场景数据，F8 暂停后用 Alt 加左键点选。已有 JSON 可以直接离线分析。

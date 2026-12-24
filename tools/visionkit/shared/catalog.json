@@ -1,0 +1,304 @@
+{
+  "plaza": {
+    "plaza-court": [
+      "地形",
+      "广场主体"
+    ],
+    "paw-armillary": [
+      "设施",
+      "爪印天球仪"
+    ],
+    "petopia-triple-arch": [
+      "建筑",
+      "三联拱门"
+    ],
+    "tailor-shop": [
+      "建筑",
+      "裁缝店"
+    ],
+    "accessory-shop": [
+      "建筑",
+      "饰品店"
+    ],
+    "grooming-salon": [
+      "建筑",
+      "美容店"
+    ],
+    "carrier-boutique": [
+      "建筑",
+      "宠物包店"
+    ],
+    "paw-cafe": [
+      "建筑",
+      "咖啡店"
+    ],
+    "visitor-kiosk": [
+      "建筑",
+      "游客服务亭"
+    ],
+    "promenade-pavilion": [
+      "建筑",
+      "步道亭"
+    ],
+    "water-garden": [
+      "地形",
+      "水景花园"
+    ],
+    "island-gallery": [
+      "建筑",
+      "岛屿连廊"
+    ],
+    "cloud-waypost": [
+      "设施",
+      "花园路标"
+    ],
+    "moon-waypost": [
+      "设施",
+      "湖畔路标"
+    ],
+    "city-waypost": [
+      "设施",
+      "城市路标"
+    ],
+    "flowering-tree": [
+      "植物",
+      "开花树"
+    ],
+    "rose-parterre": [
+      "植物",
+      "玫瑰花坛"
+    ],
+    "promenade-lantern": [
+      "设施",
+      "步道灯"
+    ],
+    "garden-seat": [
+      "设施",
+      "座椅"
+    ]
+  },
+  "groups": {
+    "Stepped cascade and lily pools": [
+      "地形",
+      "阶梯瀑布与睡莲池",
+      "cloud-water.ts"
+    ],
+    "Cloud Garden Isle terrain": [
+      "地形",
+      "花园岛地形",
+      "cloud-isle.ts"
+    ],
+    "Promenade and stairs": [
+      "地形",
+      "步道与阶梯",
+      "cloud-isle.ts"
+    ],
+    "Ivory cloisters and rotunda": [
+      "建筑",
+      "象牙回廊与圆亭",
+      "cloud-architecture.ts"
+    ],
+    "Domed rotunda": [
+      "建筑",
+      "穹顶圆亭",
+      "cloud-architecture.ts"
+    ],
+    "Lake shores and garden path": [
+      "地形",
+      "湖岸与花园小径",
+      "moonlake.ts"
+    ],
+    "Moonlake · reflected sky, boats and shoreline": [
+      "地形",
+      "湖面",
+      "moonlake-water.ts"
+    ],
+    "Pavilion promontory": [
+      "地形",
+      "亭阁岬角",
+      "moonlake.ts"
+    ],
+    "西商街 · 彩篷橱窗": [
+      "建筑",
+      "西商街",
+      "cityBuildings.ts"
+    ],
+    "东商街 · 彩篷橱窗": [
+      "建筑",
+      "东商街",
+      "cityBuildings.ts"
+    ],
+    "City elevated railway": [
+      "建筑",
+      "高架铁路",
+      "city.ts"
+    ],
+    "Cemetery entrance": [
+      "建筑",
+      "入口",
+      "architecture.ts"
+    ],
+    "Cypress groves and hydrangea borders": [
+      "植物",
+      "柏树与绣球花境",
+      "cloud-planting.ts"
+    ],
+    "Lakeside lantern posts": [
+      "设施",
+      "湖畔灯柱",
+      "moonlake.ts"
+    ],
+    "Floating paper lantern": [
+      "设施",
+      "漂浮纸灯",
+      "moonlake.ts"
+    ],
+    "Companion bench": [
+      "设施",
+      "伙伴长椅",
+      "companion-furniture.ts"
+    ],
+    "Pet drinking fountain": [
+      "设施",
+      "宠物饮水器",
+      "companion-furniture.ts"
+    ],
+    "Illuminated lakeside manor": [
+      "建筑",
+      "湖畔庄园",
+      "moonlake-manor.ts"
+    ],
+    "Moored clinker-built rowboat": [
+      "设施",
+      "停泊划艇",
+      "moonlake-boat.ts"
+    ],
+    "友爱广场 · 伙伴雕像与石泉": [
+      "设施",
+      "石泉与雕塑",
+      "city.ts"
+    ],
+    "Memorial meadow · hedge, four corner lights and directory": [
+      "混合",
+      "纪念草坪围篱与设施",
+      "lawn-frame.ts"
+    ],
+    "Lawn directory": [
+      "设施",
+      "草坪导览",
+      "lawn-frame.ts"
+    ]
+  },
+  "sources": {
+    "park-plants.ts": [
+      "植物",
+      "公园种植"
+    ],
+    "cloud-planting.ts": [
+      "植物",
+      "花园种植"
+    ],
+    "cityBuildings.ts": [
+      "建筑",
+      "城市建筑"
+    ],
+    "cloud-architecture.ts": [
+      "建筑",
+      "花园建筑"
+    ],
+    "cloud-water.ts": [
+      "地形",
+      "瀑布水景"
+    ],
+    "cityWater.ts": [
+      "地形",
+      "城市水景"
+    ]
+  },
+  "seasonal": {
+    "camellia": [
+      "山茶花",
+      5368
+    ],
+    "vine": [
+      "vine",
+      43559
+    ],
+    "blue": [
+      "blue",
+      12418
+    ],
+    "lilac": [
+      "lilac",
+      12418
+    ],
+    "fern": [
+      "fern",
+      3611
+    ],
+    "lavender": [
+      "lavender",
+      9889
+    ],
+    "juniper": [
+      "juniper",
+      12654
+    ],
+    "broadleaf": [
+      "broadleaf",
+      31939
+    ],
+    "cherry": [
+      "cherry",
+      25289
+    ],
+    "pinkLily": [
+      "pinkLily",
+      672
+    ],
+    "whiteLily": [
+      "whiteLily",
+      672
+    ],
+    "pads": [
+      "pads",
+      270
+    ],
+    "boxwood": [
+      "boxwood",
+      16225
+    ],
+    "azalea": [
+      "azalea",
+      5050
+    ],
+    "tuft": [
+      "tuft",
+      1548
+    ],
+    "willow": [
+      "willow",
+      38108
+    ],
+    "pink": [
+      "pink",
+      12418
+    ],
+    "ginkgo": [
+      "ginkgo",
+      28547
+    ],
+    "barberry": [
+      "barberry",
+      18039
+    ],
+    "maple": [
+      "maple",
+      49611
+    ],
+    "magnolia": [
+      "magnolia",
+      19170
+    ]
+  }
+}
