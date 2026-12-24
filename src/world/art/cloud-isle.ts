@@ -55,7 +55,7 @@ function staircase(w:Workshop,g:T.Group,x:number,z:number,y:number,width:number,
 export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const terraces=w.group('Cloud Garden Isle terrain',parent)
   const road=w.group('Promenade and stairs',parent)
-  const arch=new CloudArchitecture(w,parent),green=cloudPlanting(w,parent)
+  const arch=new CloudArchitecture(w,parent),green=cloudPlanting(w,parent,false)
   const rng=randomSequence(71224)
   const loader=new T.TextureLoader()
   const pavingMap=w.texture(loader.load(sitePath('assets/stone/promenade.webp')))
@@ -89,10 +89,6 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const rear:Point[]=[[-16.0,3.24,-25],[-12.7,3.24,-26.6],[-9.1,3.24,-27.6],[-5.4,3.24,-27.9]]
   for(const [points,h,d] of [[west,3.30,.61],[east,2.69,.46],[rear,2.51,.44]] as const){
     arch.arcade(points,h,d)
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i],top=a[1]+h+Math.hypot(a[0]-b[0],a[2]-b[2])/2.3*1.23+.21
-      green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
-    }
   }
   const mainWalk:Point[]=[[-4.9,-.095,17],[-5.8,-.065,12.5],[-5.6,-.075,8.0],[-3.5,-.075,4.5],[0,-.075,2.1],[4.5,-.075,2.2],[8.4,-.075,1.1]]
   walk(mainWalk,3.0)
@@ -103,11 +99,9 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[5.04,-.13,2.51]]
   arch.arcade(loggia,2.92,.49,'Cloud promenade loggia')
   for(let i=1;i<loggia.length;i++){
-    const a=loggia[i-1],b=loggia[i],top=2.79+Math.hypot(b[0]-a[0],b[2]-a[2])/2.3*1.23+.20
-    green.ivy([a[0],top,a[2]],[b[0],top,b[2]],-1)
+    const a=loggia[i-1],b=loggia[i]
     green.border([a[0]-.52,-.12,a[2]],[b[0]-.52,-.12,b[2]],4,.32,.63)
   }
-  cloudFlora(w,parent,west,loggia)
   const fixtures=companionFurniture(w,parent)
   for(const [x,z,yaw,side] of cloudSeats)fixtures.bench(x,-.155,z,yaw,side)
   const flows=cloudTaps.map(([x,z,yaw])=>fixtures.fountain(x,-.13,z,yaw))
@@ -122,15 +116,14 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     [-7.97,11.79,.61],[-8.15,10.9,.82],[-7.71,6.51,.66],[-3.24,7.42,.72],
     [-7.51,3.93,.59],[-6.08,2.69,.69],[-10.04,-2.61,.88],[-10.56,-5.65,.53],
     [-10.23,-10.3,.82],[9.98,-10.75,.54],[5.64,-17.51,.69]])fixtures.flowers(x,z,size)
-  for(const [x,z,s] of [[3.08,12.83,1.48],[4.43,11.21,1.35],[6.15,9.86,1.44],[7.68,8.18,1.30],[8.82,5.63,1.12]]){
-    green.shrub(x+.38,-.13,z-.39,s*.74,false)
-  }
   for(const x of [-8.66,8.62])walk([[x,-.07,1.4],[x,-.07,-7.5],[x,-.07,-16.4]],1.58)
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
-  for(const [x,y,z,s] of [[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
-    [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]){
-    arch.urn(x,y,z,s);green.shrub(x,y+.78*s,z,s*1.12,true)
+  const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
+    [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
+  cloudFlora(w,parent,west,loggia,urns)
+  for(const [x,y,z,s] of urns){
+    arch.urn(x,y,z,s)
   }
 
   // Keep the 5×5 lawn clear; borders follow the outer edges of its walkways.
@@ -145,7 +138,6 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     [[-3.76,-.13,8.8],[-1.91,-.13,5.5],1.20],[[-8.84,-.13,6.47],[-8.39,-.13,3.19],.69],
 
   ] as [Point,Point,number][])green.border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
-  // Same plant count as the original border to preserve the seeded landscape.
   green.border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
   for(const [j,s] of waterShelves.entries()){
     for(const side of [-1,1]){
@@ -157,6 +149,14 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
     }
   }
 
+  // Reserve the full arch spans, not just the column footprints.
+  const spans=[west,east,rear,loggia].flatMap(row=>row.slice(1).map((end,i)=>
+    new T.Line3(new T.Vector3(...row[i]).setY(0),new T.Vector3(...end).setY(0))))
+  const nearest=new T.Vector3()
+  function clearOfArcades(x:number,z:number,radius:number){
+    const base=new T.Vector3(x,0,z)
+    return spans.every(span=>span.closestPointToPoint(base,true,nearest).distanceTo(base)>radius+.54)
+  }
   for(const [i,land] of levels.entries()){
     const n=[31,22,17,9,6,13][i]
     for(let j=0;j<n;j++){
@@ -165,12 +165,15 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       if(i===0 && ((x>-12.2&&x<9.7&&z>-18.5) || (x>5&&z>-18)))continue
       if(i===1 && z>-25.8 && x>12.5 && x<22.9)continue
       if(i===2 && x<30 && z>-21.5)continue
-      green.cypress(x,land.y,z,(i<=2?3.4:2.85)+rng()*3.7)
-      if(j%3===0)green.shrub(x+.45,land.y,z-.4,1.7,true)
+      const height=(i<=2?3.4:2.85)+rng()*3.7
+      if(!clearOfArcades(x,z,height*.23))continue
+      green.cypress(x,land.y,z,height)
+      if(j%3===0)green.shrub(x+.45,land.y,z-.4,1.7)
     }
   }
-  for(const [x,y,z,h,pink] of [[-14.5,-.17,8,6.9,0],[-14.3,-.16,-9.2,6.3,0],
-    [-12.5,-.17,14.3,7.3,0],[25.6,7.53,-30.0,4.9,1],[30.1,3.99,-13,5.6,0],
-    [-14.6,3.2,-24.6,3.9,1]])green.tree(x,y,z,h,!!pink)
+  for(const [x,y,z,h,pink] of [[-15.18,-.19,6.9,5.65,0],[-16.16,-.2,-10.45,5.1,0],
+    [25.6,7.53,-30.0,4.9,1],[32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
+    if(clearOfArcades(x,z,h*.72))green.tree(x,y,z,h,!!pink)
+  }
   return {update(elapsed:number){animateWater(elapsed);for(const flow of flows)flow(elapsed)}}
 }

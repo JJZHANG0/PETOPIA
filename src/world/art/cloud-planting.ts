@@ -5,7 +5,7 @@ import { parkPlants } from './park-plants'
 
 const tau=Math.PI*2
 
-export function cloudPlanting(w:Workshop,parent:T.Group) {
+export function cloudPlanting(w:Workshop,parent:T.Group,legacyFlowers=true) {
   const g=w.group('Cypress groves and hydrangea borders',parent)
   const detailed=parkPlants(w,g),rng=randomSequence(6023)
   const palette=['#73904e','#89a24d','#68864a','#9eaa53','#78934b']
@@ -32,10 +32,13 @@ export function cloudPlanting(w:Workshop,parent:T.Group) {
   }
   const venation=w.texture(new T.CanvasTexture(canvas));venation.colorSpace=T.SRGBColorSpace
   const leafPaint=w.material(new T.MeshStandardMaterial({vertexColors:true,roughness:.74,side:T.DoubleSide,map:venation}))
-  const blossomMap=w.texture(new T.TextureLoader().load(sitePath('assets/cloud-isle/hydrangea.webp')))
-  blossomMap.colorSpace=T.SRGBColorSpace;blossomMap.anisotropy=4
-  const floral=w.material(new T.MeshStandardMaterial({map:blossomMap,side:T.DoubleSide,alphaTest:.4,
-    roughness:.95,emissive:0x482d42,emissiveIntensity:.06}))
+  function blossomMaterial(){
+    const blossomMap=w.texture(new T.TextureLoader().load(sitePath('assets/cloud-isle/hydrangea.webp')))
+    blossomMap.colorSpace=T.SRGBColorSpace;blossomMap.anisotropy=4
+    return w.material(new T.MeshStandardMaterial({map:blossomMap,side:T.DoubleSide,alphaTest:.4,
+      roughness:.95,emissive:0x482d42,emissiveIntensity:.06}))
+  }
+  const floral=legacyFlowers?blossomMaterial():null
   const flower=w.geometry(new T.PlaneGeometry(1,.75))
   const needles:number[]=[],indices:number[]=[],colors:number[]=[]
   for(let i=0;i<600;i++) {
@@ -61,7 +64,7 @@ export function cloudPlanting(w:Workshop,parent:T.Group) {
       w.put(g,leaf,leafPaint,palette[k%5],[x+Math.cos(a)*r,y+s*(.015+rng()*.12),z+Math.sin(a)*r],
         [f,f,f],[rng()*.32,a,rng()*.25],false)
     }
-    if(bloom)for(let k=0;k<5;k++) {
+    if(bloom&&floral)for(let k=0;k<5;k++) {
       const a=k*2.4,rad=s*(.14+rng()*.12),width=s*(.28+rng()*.28)
       const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad,h=y+s*(.34+rng()*.17)
       for(let j=0;j<2;j++)w.put(g,flower,floral,k%3===1?'#ffe0e2':'#ffffff',[px,h,pz],[width,width,width],[-.18,a+j*Math.PI*.5,0],false)
@@ -71,7 +74,9 @@ export function cloudPlanting(w:Workshop,parent:T.Group) {
     for(let j=0;j<count;j++) {
       const t=(j+.5)/count,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t
       const p=x+(rng()-.5)*spread,q=z+(rng()-.5)*spread,s=size*(.64+rng()*.69)
-      if(j%7===2)detailed.flowers(p,y,q,s*1.2,j%3===0)
+      if(!legacyFlowers){
+        if(j%4!==1)shrub(p,y,q,s*.72)
+      }else if(j%7===2)detailed.flowers(p,y,q,s*1.2,j%3===0)
       else shrub(p,y,q,s,j%4!==1)
     }
   }
@@ -85,7 +90,7 @@ export function cloudPlanting(w:Workshop,parent:T.Group) {
         const h=a[1]-j*.20, xx=x+nx*.31+Math.sin(j*.81+i)*.08,zz=z+nz*.31+Math.cos(j+.31*i)*.06
         const sz=.42+.46*rng()
         for(let k=0;k<3;k++)w.put(g,leaf,leafPaint,palette[(i+j+k)%5],[xx,h,zz],[sz,sz,sz],[1.6+rng()*.7,k*2.4-i*.29,.4],false)
-        if(j===1 && i%4===1)w.put(g,flower,floral,'#fff2dc',[xx+nx*.12,h+.02,zz+nz*.12],[.26,.26,.26],[0,Math.atan2(nx,nz),0],false)
+        if(floral && j===1 && i%4===1)w.put(g,flower,floral,'#fff2dc',[xx+nx*.12,h+.02,zz+nz*.12],[.26,.26,.26],[0,Math.atan2(nx,nz),0],false)
       }
     }
   }
