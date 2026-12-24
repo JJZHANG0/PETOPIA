@@ -1,14 +1,15 @@
+import { waterShelves, poolSection } from './cloud-water'
 import { cloudBorder, gateOffset } from '../cloud-border'
 import * as T from 'three'
 import { randomSequence, type Point } from './workshop'
 
-type Patch='blue'|'lilac'|'lavender'|'fern'|'boxwood'|'azalea'|'tuft'
+type Patch='juniper'|'cherry'|'broadleaf'|'pads'|'pinkLily'|'whiteLily'|'blue'|'lilac'|'lavender'|'fern'|'boxwood'|'azalea'|'tuft'
 export type Meadow=Record<Patch,number[][]>
 
 // Cluster coordinates are on the island surface, in local X/Z. The final value
 // scales each cluster. An angle of zero runs along X, with flowers facing +Z.
 export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:number,s:number,y:number)=>void){
-  const rows:Meadow={blue:[],lilac:[],lavender:[],fern:[],boxwood:[],azalea:[],tuft:[]}
+  const rows:Meadow={juniper:[],cherry:[],broadleaf:[],pads:[],pinkLily:[],whiteLily:[],blue:[],lilac:[],lavender:[],fern:[],boxwood:[],azalea:[],tuft:[]}
   const rng=randomSequence(8531)
   const ray=new T.Raycaster()
   ray.ray.direction.set(0,-1,0)
@@ -128,6 +129,17 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   bed(banks[2],[23.66,-10.93,-1.45,.79],1)
   bed(banks[2],[11.46,-9.1,1.33,.72],1)
   bed(banks[3],[11.44,-3.91,1.56,.64],1)
+  // Spread V3 lily groups along the quieter outer edges of each pool.
+  const pond=randomSequence(19412)
+  waterShelves.forEach((s,j)=>{
+    const count=j===4?22:4
+    for(const side of [-1,1])for(let i=0;i<count;i++){
+      const {cx,width,z}=poolSection(s,.25+.58*(i+pond())/count)
+      const x=cx+side*width*(.43+.39*pond())
+      const key=i%6===1?((j+side+i)%4?'pinkLily':'whiteLily'):'pads'
+      rows[key].push([x,s.y+.119,z,.46+pond()*.34,pond()*Math.PI*2])
+    }
+  })
   return rows
 }
 type PointWithAngle=[...Point,number]

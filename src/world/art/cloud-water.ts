@@ -141,9 +141,7 @@ export function cloudWater(w:Workshop,parent:T.Group,rock:T.Material) {
   const water=waterfallSkin(w), foam=w.material(new T.MeshBasicMaterial({
     map:foamTexture(w),transparent:true,opacity:.89,depthWrite:false,side:T.DoubleSide,
   }))
-  const spray=w.geometry(new T.PlaneGeometry(1,1)),pad=w.geometry(new T.CircleGeometry(.5,22,.09,tau-.23))
-  const petal=w.geometry(new T.SphereGeometry(.5,7,4))
-  const rng=randomSequence(19412)
+  const spray=w.geometry(new T.PlaneGeometry(1,1))
   const banks:T.Mesh[]=[]
   waterShelves.forEach((s,j)=>{
     banks.push(terrace(w,g,s,55+j*3,rock));pool(w,g,s)
@@ -157,16 +155,6 @@ export function cloudWater(w:Workshop,parent:T.Group,rock:T.Material) {
       const plume=new T.Mesh(spray,foam);plume.rotation.x=-Math.PI/2
       plume.position.set(upper.x,s.y+.13,upper.z+1.59);plume.scale.set(upper.stream*1.28,2.28,1)
       plume.renderOrder=3;g.add(plume)
-    }
-    const count=j===4?44:8
-    for(let k=0;k<count;k++) {
-      const side=k%2?1:-1
-      const x=s.x+side*s.stream*(.27+rng()*.25),z=s.z-s.length*(.14+.52*rng()),sz=.17+rng()*.34
-      w.put(g,pad,w.rough,['#93a666','#6e986e','#97ab73'][k%3],[x,s.y+.125,z],[sz,sz,1],[-Math.PI/2,0,rng()*tau],false)
-      if(k%8===2)for(let l=0;l<7;l++){
-        const a=l*tau/7
-        w.put(g,petal,w.rough,'#ebbfc9',[x+Math.sin(a)*sz*.13,s.y+.17,z+Math.cos(a)*sz*.13],[sz*.15,sz*.10,sz*.33],[.18,a,0],false)
-      }
     }
   })
   return {banks,animateWater(time:number){water.uniforms.clock.value=time}}

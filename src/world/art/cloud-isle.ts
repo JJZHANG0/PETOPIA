@@ -11,7 +11,6 @@ import type { Island } from './terrain'
 import { cloudLand, limestone } from './cloud-rock'
 import { CloudArchitecture } from './cloud-architecture'
 import { cloudWater, waterShelves, poolSection } from './cloud-water'
-import { cloudPlanting } from './cloud-planting'
 
 const tau=Math.PI*2
 const pavingColors=['#d8bf9c','#e3ceae','#e9d6b5','#d6c5a8','#decaab','#e5d5b7']
@@ -56,7 +55,7 @@ function staircase(w:Workshop,g:T.Group,x:number,z:number,y:number,width:number,
 export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const terraces=w.group('Cloud Garden Isle terrain',parent)
   const road=w.group('Promenade and stairs',parent)
-  const arch=new CloudArchitecture(w,parent),green=cloudPlanting(w,parent,false)
+  const arch=new CloudArchitecture(w,parent)
   const rng=randomSequence(71224)
   const loader=new T.TextureLoader()
   const pavingMap=w.texture(loader.load(sitePath('assets/stone/promenade.webp')))
@@ -171,6 +170,11 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
 
   ] as [Point,Point,number][])border(a,b,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])*1.35),.55,s)
   border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
+  // All three V3 tree masters are five units tall.
+  const trees=randomSequence(217)
+  function plantTree(kind:'juniper'|'cherry'|'broadleaf',x:number,y:number,z:number,h:number){
+    meadow[kind].push([x,y-.045,z,h/5,trees()*tau])
+  }
   for(const [j,s] of waterShelves.entries()){
     for(const side of [-1,1]){
       // Follow the actual pool contour so roots stay on the dry bank.
@@ -180,7 +184,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
         const x=cx+side*(width+.35+coverRng()*.47)
         cover(banks[j],x,z,.82+coverRng()*.4,coverRng()<.66)
       }
-      if(j<4 && !(side===1&&j===2))green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
+      if(j<4 && !(side===1&&j===2))plantTree('juniper',s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
     }
   }
 
@@ -202,13 +206,13 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
       if(i===2 && x<30 && z>-21.5)continue
       const height=(i<=2?3.4:2.85)+rng()*3.7
       if(!clearOfArcades(x,z,height*.23)||!clearPlanting(x,land.y,z,.21*height))continue
-      green.cypress(x,land.y,z,height)
+      plantTree('juniper',x,land.y,z,height)
       if(j%3===0)cover(turf[i],x+.45,z-.4,1.35,true)
     }
   }
   for(const [x,y,z,h,pink] of [[-15.18,-.19,6.9,5.65,0],[-16.16,-.2,-10.45,5.1,0],
     [25.6,7.53,-30.0,4.9,1],[32.5,3.98,-13,3.9,0],[-14.6,3.2,-28.61,3.1,1]]){
-    if(clearOfArcades(x,z,h*.72)&&clearPlanting(x,y,z,.45))green.tree(x,y,z,h,!!pink)
+    if(clearOfArcades(x,z,h*.72)&&clearPlanting(x,y,z,.45))plantTree(pink?'cherry':'broadleaf',x,y,z,h)
   }
   cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)
   return {update(elapsed:number){animateWater(elapsed);for(const flow of flows)flow(elapsed)}}

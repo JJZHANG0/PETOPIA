@@ -22,7 +22,7 @@ const beds:Record<Exclude<Plant,'vine'>,Point[]>={
 }
 
 export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[],east:Point[],pavilion:Point[],urns:[number,number,number,number][],meadow:Meadow){
-  const group=w.group('Cloud Garden • V3',parent)
+  const group=w.group('Cloud Garden V3',parent)
   type Vine=[base:Point,toward:Point,width:number,height:number]
   const vines:Vine[]=[
     [west[0],west[1],1.25,1.13],[west[3],west[4],1.25,1.13],
@@ -111,7 +111,8 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
         return
       }
       geo.computeVertexNormals()
-      const rows=key==='boxwood'||key==='azalea'||key==='tuft'?meadow[key]:locations(key)
+      const rows=key==='magnolia'||key==='blue'||key==='lilac'||key==='fern'||key==='lavender'
+        ?locations(key):meadow[key]
       if(key==='tuft'){
         const colors=geo.getAttribute('color')
         for(let i=0;i<colors.count;i++){
@@ -133,7 +134,7 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
     })
   }
   const loader=new GLTFLoader()
-  for(const file of ['flora','meadow']){
+  for(const file of ['flora','meadow','grove']){
     loader.load(sitePath('assets/cloud-isle/'+file+'.glb'),populate,undefined,
       error=>console.warn('Cloud Garden planting unavailable',file,error))
   }
