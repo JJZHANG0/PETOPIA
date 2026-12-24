@@ -2,8 +2,6 @@ import { cloudBorder, gateOffset } from '../cloud-border'
 import * as T from 'three'
 import { randomSequence, type Point } from './workshop'
 
-export const petSign={x:23.57,z:-9.67,base:2.3,pitch:.225,yaw:-.76}
-
 type Patch='blue'|'lilac'|'lavender'|'fern'|'boxwood'|'azalea'|'tuft'
 export type Meadow=Record<Patch,number[][]>
 
@@ -89,19 +87,18 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   parterre(0,3.56,-19.84,1.04,0)
   parterre(3,-12.24,-24.68,1.02,1)
 
-  // Upright topiary on the dry right bank. Local +X is screen right on entry.
+  // Flat parterre facing the cascade. +X is up, +Z reads left to right.
   const letters=[
     ['11111','10001','10001','11111','10000','10000','10000'],
     ['11111','10000','10000','11110','10000','10000','11111'],
     ['11111','00100','00100','00100','00100','00100','00100'],
   ]
-  const {pitch,yaw,base}=petSign
+  const pitch=.32
   letters.forEach((glyph,i)=>glyph.forEach((line,r)=>{
     for(let col=0;col<line.length;col++){
       if(line[col]!=='1')continue
-      const offset=(7*(i-1)+col-2)*pitch
-      const x=petSign.x+offset*Math.cos(yaw),z=petSign.z-offset*Math.sin(yaw)
-      rows.boxwood.push([x,base+(6-r)*pitch,z,pitch,yaw,pitch,pitch])
+      const z=-13.35+(7*(i-1)+col-2)*pitch
+      block(2,27.36+(3-r)*pitch,z,pitch,pitch,pitch)
     }
   }))
   // Short clipped edging directly against each side of the bridge approach.
@@ -119,7 +116,7 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
     // Behind the memorial path, with a gap between the bridge piers.
     [0,[[-2.44,-19.39,0,.72],[1.58,-19.43,0,.72],[5.74,-20.36,.15,.76]]],
     // Across the waterfall, flowers face the water and wrap the stone arcade.
-    [2,[[27.26,-18.6,-1.42,1.04],[26.81,-15.99,-1.47,.9],[27.11,-10.73,-1.54,.8],
+    [2,[[27.4,-20.45,-1.42,.84],[26.97,-18.85,-1.47,.61],[26.81,-9.37,-1.54,.48],
         [30.16,-5.07,-1.56,.91],[30.88,-8.83,-1.2,1.18],[31.04,-15.25,-1.62,1.16]]],
     [3,[[-14.74,-23.19,.33,.74],[-9.86,-25.85,-.12,.66],[-8.46,-21.87,.35,.88]]],
     [1,[[12.28,-25.87,.69,.76],[22.54,-25.87,-.69,.76]]],
@@ -128,7 +125,7 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   // Low accents on the dry ledges, set back from the cascade lips.
   bed(banks[1],[22.77,-15.83,-1.36,.72],1)
   bed(banks[1],[12.02,-16.32,1.26,.76],1)
-  bed(banks[2],[23.43,-11.75,-1.45,.79],1)
+  bed(banks[2],[23.66,-10.93,-1.45,.79],1)
   bed(banks[2],[11.46,-9.1,1.33,.72],1)
   bed(banks[3],[11.44,-3.91,1.56,.64],1)
   return rows
