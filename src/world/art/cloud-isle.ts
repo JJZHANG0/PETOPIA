@@ -1,4 +1,4 @@
-import { plantMeadow } from './cloud-meadow'
+import { plantMeadow, petSign } from './cloud-meadow'
 import { cloudFlora } from './cloud-flora'
 import { cloudSeats, cloudTaps } from '../cloud-fixtures'
 import { companionFurniture } from './companion-furniture'
@@ -121,7 +121,11 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   walk([[-9,-.07,-16.65],[0,-.07,-16.65],[9,-.07,-16.65]],1.4)
   walk([[-7.7,-.063,.48],[0,-.063,.48],[7.7,-.063,.48]],1.08)
   const urns:[number,number,number,number][]=[[-10.1,0,11.9,1.28],[-9.46,0,2.67,1.1],[7.9,.01,.45,1.38],
-    [11.9,4.67,-14.9,1.05],[24.7,1.98,-8.3,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
+    [11.9,4.67,-14.9,1.05],[26.76,3.98,-13.92,1.04],[14.3,7.58,-23.18,1.2],[20.5,7.58,-23.22,1.2]]
+  const {x:sx,z:sz,base,pitch,yaw}=petSign
+  const span=19*pitch
+  w.put(parent,w.box,w.stone,'#cdb593',[sx,base-.31,sz],[span+.14,.56,.55],[0,yaw,0])
+  w.put(parent,w.box,w.stone,'#eedab8',[sx,base-.04,sz],[span+.23,.11,.64],[0,yaw,0])
   const meadow=plantMeadow(turf,banks,fixtures.flowers)
   cloudFlora(w,parent,west,loggia,east,pavilion,urns,meadow)
   // Check trunks against oriented hedge footprints on the same level.
@@ -154,11 +158,12 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   green.border([1.3,-.13,4.05],[5.6,-.13,3.16],9,.42,1.08)
   for(const [j,s] of waterShelves.entries()){
     for(const side of [-1,1]){
+      if(j===2&&side===1)continue // Right bank reserved for the PET topiary.
       const off=side*(s.stream*.5+.72)
       green.border([s.x+off,s.y+.04,s.z-1.12],[s.x+off*1.08,s.y+.04,s.z-s.length*.74],9,.75,1.27)
       const x=s.x+side*(s.stream*.5+1.65)
       green.border([x,s.y+.08,s.z-.63],[s.x+side*s.width*.36,s.y+.08,s.z-1.30],5,.5,.85)
-      if(j<4 && !(side===1&&j===2))green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
+      if(j<4)green.cypress(s.x+side*s.width*.40,s.y-.02,s.z-s.length*.57,2.1+j*.21)
     }
   }
 

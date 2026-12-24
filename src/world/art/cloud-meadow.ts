@@ -2,6 +2,8 @@ import { cloudBorder, gateOffset } from '../cloud-border'
 import * as T from 'three'
 import { randomSequence, type Point } from './workshop'
 
+export const petSign={x:23.57,z:-9.67,base:2.3,pitch:.225,yaw:-.76}
+
 type Patch='blue'|'lilac'|'lavender'|'fern'|'boxwood'|'azalea'|'tuft'
 export type Meadow=Record<Patch,number[][]>
 
@@ -87,15 +89,21 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   parterre(0,3.56,-19.84,1.04,0)
   parterre(3,-12.24,-24.68,1.02,1)
 
-  // PETOPIA monogram. Read from the cascade, +X points up and +Z right.
-  const letter=['11111','10001','10001','11111','10000','10000','10000']
-  const pitch=.51
-  letter.forEach((line,r)=>{
-    // Keep one uniformly scaled boxwood per occupied cell, even on long strokes.
+  // Upright topiary on the dry right bank. Local +X is screen right on entry.
+  const letters=[
+    ['11111','10001','10001','11111','10000','10000','10000'],
+    ['11111','10000','10000','11110','10000','10000','11111'],
+    ['11111','00100','00100','00100','00100','00100','00100'],
+  ]
+  const {pitch,yaw,base}=petSign
+  letters.forEach((glyph,i)=>glyph.forEach((line,r)=>{
     for(let col=0;col<line.length;col++){
-      if(line[col]==='1')block(2,26.76+(3-r)*pitch,-13.92+(col-2)*pitch,pitch,pitch,pitch)
+      if(line[col]!=='1')continue
+      const offset=(7*(i-1)+col-2)*pitch
+      const x=petSign.x+offset*Math.cos(yaw),z=petSign.z-offset*Math.sin(yaw)
+      rows.boxwood.push([x,base+(6-r)*pitch,z,pitch,yaw,pitch,pitch])
     }
-  })
+  }))
   // Short clipped edging directly against each side of the bridge approach.
   for(const side of [-1,1]){
     for(const z of [-6.65,-5.59,-4.53]){
@@ -120,7 +128,7 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   // Low accents on the dry ledges, set back from the cascade lips.
   bed(banks[1],[22.77,-15.83,-1.36,.72],1)
   bed(banks[1],[12.02,-16.32,1.26,.76],1)
-  bed(banks[2],[23.66,-10.93,-1.45,.79],1)
+  bed(banks[2],[23.43,-11.75,-1.45,.79],1)
   bed(banks[2],[11.46,-9.1,1.33,.72],1)
   bed(banks[3],[11.44,-3.91,1.56,.64],1)
   return rows
