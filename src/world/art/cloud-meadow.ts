@@ -91,10 +91,9 @@ export function plantMeadow(turf:T.Mesh[],banks:T.Mesh[],flowers:(x:number,z:num
   const letter=['11111','10001','10001','11111','10000','10000','10000']
   const pitch=.51
   letter.forEach((line,r)=>{
-    for(const match of line.matchAll(/1+/g)){
-      const length=match[0].length
-      block(2,26.76+(3-r)*pitch,-13.92+(match.index!+(length-1)/2-2)*pitch,
-        pitch,pitch*length,.61)
+    // Keep one uniformly scaled boxwood per occupied cell, even on long strokes.
+    for(let col=0;col<line.length;col++){
+      if(line[col]==='1')block(2,26.76+(3-r)*pitch,-13.92+(col-2)*pitch,pitch,pitch,pitch)
     }
   })
   // Short clipped edging directly against each side of the bridge approach.
