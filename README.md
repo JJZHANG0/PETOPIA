@@ -26,9 +26,10 @@ GitHub Pages 静态版提供三座园区、角色动画和可操作的示例草�
 
 打开[访客造型室](http://127.0.0.1:4174/characters.html)，也可从「园区漫游」的访客切换区进入。选择访客后可绕看、切到面部近景、播放或逐帧拖动动作进度，勾选「显示骨骼」查看关节随动作的位置。造型室与公共广场读取同一份 GLB。
 
-- [女访客模型](public/assets/characters/female.glb)和[男访客模型](public/assets/characters/male.glb)均带有待机、行走、小跑、挥手和蹲下招呼五段动画。行走和小跑采用原地循环，位移由场景控制。
+- [女访客模型](public/assets/characters/female.glb)和[男访客模型](public/assets/characters/male.glb)各有十段动画，包含待机、行走、小跑、跳跃、挥手、蹲下招呼、说话口型、单膝跪地、擦拭墓碑和鞠躬默哀。行走和小跑采用原地循环，位移由场景控制。说话使用预设口型节奏。
+- 在 3D 草坪选中已有纪念碑，可直接体验单膝跪地、擦拭墓碑或鞠躬默哀。动作播放完毕会回到纪念面板，也可以按 Esc 或点「结束动作」提前返回。
 - [柯基模型](public/assets/characters/corgi.glb)带有待机和步行两段动画。访客在广场与犬伴一起走近喷泉，在造型室选择「蹲下招呼」可查看两者的相对尺度。
-- [模型正背面实拍](docs/art/visitor-models.jpg) · [动作实拍短片](docs/art/visitor-motion.mp4)
+- [模型正背面](docs/art/visitor-models.jpg) · [双人动作短片](docs/art/visitor-motion.mp4) · [建模参考、六视图与重新导出](art/models/visitors/README.md)
 
 ## 发布静态站
 

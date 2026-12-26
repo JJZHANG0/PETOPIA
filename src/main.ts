@@ -49,6 +49,11 @@ const ui = mountUI(host, {
     if(command==='reset' && state.landmarkId)visitLandmark('')
     else viewer?.camera(command)
   },
+  visit(name,done) {
+    if(viewer)viewer.visit(name,done)
+    else done(false)
+  },
+  endVisit(){viewer?.endVisit()},
   retry() { void sync() },
   async createPet(name, species, tribute = '', birthDate = '', memorialDate = '', photo?: PortraitInput) {
     const pet = { name, species, tribute, birthDate, memorialDate, photo }

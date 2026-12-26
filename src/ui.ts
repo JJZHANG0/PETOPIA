@@ -3,6 +3,7 @@ import { isStaticDemo } from './api'
 import { mountBag } from './bag'
 import { islandAtlas, islandIntroduction } from './island-guide'
 import { mountMemoryPanel } from './memory-panel'
+import type { MemorialAction } from './world/art/visitor-care'
 import { islandStages } from './world/places'
 import { landmarksFor } from './world/landmarks'
 import { gardenSeal, icon, type IconName } from './icons'
@@ -30,6 +31,8 @@ export interface UIActions {
   navigate(stage: Stage): void
   selectPlot(id: string | null): void
   camera(command: 'zoomIn' | 'zoomOut' | 'reset' | 'rotateLeft' | 'rotateRight'): void
+  visit(name:MemorialAction,done:(ok:boolean)=>void):void
+  endVisit():void
   retry(): void
   claim(plotId: string, petId: string): Promise<void>
   createPet(name: string, species: string, tribute?: string, birthDate?: string, memorialDate?: string, photo?: PortraitInput): Promise<Pet>
@@ -140,6 +143,9 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
     <div class="camera-tools" role="group" aria-label="相机控制">${button('reset','复位视角','compass','compass-btn') }
       <div class="zoom-pair">${button('zoomIn','放大','plus')}${button('zoomOut','缩小','minus')}</div>
     </div>
+    <div class="visit-controls" hidden>
+      <span role="status"></span><button data-cmd="end-visit">结束动作</button>
+    </div>
     <div class="messages" aria-live="polite"></div>
     <footer class="world-footer"><nav class="breadcrumbs" aria-label="当前位置"></nav><div class="world-mode"></div></footer>
   </div>`
@@ -150,6 +156,14 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
   const destination = get('.destination')
   const sheet = get('.side-panel')
   const messages = get('.messages')
+  const visitControls=get('.visit-controls')
+  const visitLabels={Kneel:'单膝跪地',Wipe:'擦拭墓碑',Bow:'鞠躬默哀'} as const
+  function visitOptions(){
+    if(!state.webgl)return ''
+    const buttons=Object.entries(visitLabels).map(([id,label])=>
+      `<button type="button" class="secondary-btn" data-cmd="visit" data-action="${id}">${label}</button>`)
+    return `<div class="visit-actions" role="group" aria-label="纪念动作">${buttons.join('')}</div>`
+  }
 
   function clearPhoto() {
     photoVersion++
@@ -188,14 +202,15 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
   function plotInfo(plot: Plot) {
     const memorial = plot.memorial
     if (memorial) {
-      if(expandedMemorial)return '<div data-memory-panel></div>'
+      if(expandedMemorial)return visitOptions()+'<div data-memory-panel></div>'
       const photo = escapeHtml(safePhotoUrl(memorial.photoUrl) || '')
       const dateText = [memorial.birthDate, memorial.memorialDate].filter(Boolean).join(' — ')
       return `<header class="memorial-head">${photo ? `<img src="${photo}" alt="${escapeHtml(memorial.name)}的照片" class="pet-portrait">` : `<span class="memorial-mark">${icon('paw')}</span>`}
         <div><span class="small-label">${escapeHtml(memorial.species)} · ${memorial.isExample ? '示例纪念' : '宠物纪念'}</span><h3>${escapeHtml(memorial.name)}</h3></div></header>
         ${dateText ? `<p class="pet-dates">${escapeHtml(dateText)}</p>` : ''}
         ${memorial.tribute ? `<blockquote class="${expandedMemorial ? 'full' : ''}">${escapeHtml(memorial.tribute)}</blockquote>` : ''}
-        ${expandedMemorial ? `<dl class="memorial-facts"><div><dt>纪念园</dt><dd>${escapeHtml(state.world!.cemetery.name)}</dd></div><div><dt>草坪位置</dt><dd>${escapeHtml(state.world!.lawn.name)} · ${plotCode(plot)}</dd></div></dl>` : `<button class="secondary-btn wide" data-cmd="memorial">查看纪念详情 ${icon('upRight')}</button>`}`
+        ${visitOptions()}
+        <button class="secondary-btn wide" data-cmd="memorial">查看纪念详情 ${icon('upRight')}</button>`
     }
     if (step === 'create') return petForm(draft, saving, formError, photo)
     if (step === 'choose') {
@@ -342,6 +357,24 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
       case 'close': close(); break
       case 'retry': actions.retry(); break
       case 'reset': case 'rotateLeft': case 'rotateRight': case 'zoomIn': case 'zoomOut': actions.camera(cmd); break
+      case 'visit': {
+        const name=el.dataset.action as MemorialAction
+        if(!state.webgl || !state.selectedId || !(name in visitLabels))break
+        root.classList.add('visiting')
+        visitControls.hidden=false
+        visitControls.querySelector('span')!.textContent=visitLabels[name]
+        const stop=get('[data-cmd=end-visit]')
+        stop.focus({preventScroll:true})
+        actions.visit(name,ok=>{
+          const restore=document.activeElement===stop
+          root.classList.remove('visiting')
+          visitControls.hidden=true
+          if(restore)el.focus({preventScroll:true})
+          if(!ok)setMarkup(messages,'<div class="toast error">未能载入访客动作，请重试。</div>')
+        })
+        break
+      }
+      case 'end-visit':actions.endVisit();break
       case 'memorial': expandedMemorial = true; paint(); break
       case 'begin': step = availablePets().length ? 'choose' : 'create'; show('plot'); break
       case 'create': step = 'create'; formError = ''; show('plot'); break
@@ -424,6 +457,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
   })
   document.addEventListener('keydown', event => {
     if (host.closest('[inert]')) return
+    if(event.key==='Escape' && !visitControls.hidden){event.preventDefault();actions.endVisit();return}
     if (event.key === 'Escape' && panel) { event.preventDefault(); close() }
     else if (event.key === 'Escape' && state?.landmarkId) {
       event.preventDefault()

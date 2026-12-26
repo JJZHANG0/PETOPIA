@@ -93,7 +93,24 @@ async function studio(page, base) {
   await page.locator('[data-figure=male]').click()
   await page.locator('.status').waitFor({state:'hidden'})
   await page.locator('#reference').evaluate(image=>image.decode())
-  assert.equal(await page.locator('[data-clip]').count(),5)
+  assert.deepEqual(await page.locator('[data-clip]').evaluateAll(buttons=>buttons.map(b=>b.dataset.clip)),
+    ['Idle','Walk','Run','Jump','Wave','Crouch','Talk','Kneel','Wipe','Bow'])
+  for (const name of ['Jump','Talk','Kneel','Wipe','Bow']) {
+    await page.locator('[data-clip='+name+']').click()
+    await page.locator('#time').evaluate(input=>{
+      input.value='500'
+      input.dispatchEvent(new Event('input'))
+    })
+    assert.equal(await page.locator('#play').textContent(),'播放')
+    assert.equal(await page.locator('[data-clip][aria-pressed=true]').getAttribute('data-clip'),name)
+    if (name==='Talk'||name==='Wipe')
+      assert.equal(await page.locator('[data-view][aria-pressed=true]').getAttribute('data-view'),name==='Talk'?'face':'side')
+  }
+  const selected=new URL(page.url())
+  assert.equal(selected.searchParams.get('clip'),'Bow')
+  await page.reload()
+  await page.locator('[data-clip=Bow][aria-pressed=true]').waitFor()
+  assert.equal(await page.locator('#time').inputValue(),'500')
   await page.locator('#rig').check()
   const dog = page.waitForResponse(r=>r.url()===base+'assets/characters/corgi.glb' && r.ok())
   await page.locator('[data-clip=Crouch]').click()
@@ -199,6 +216,10 @@ try {
   await mobile.locator('[data-cmd=begin]').waitFor()
   await mobile.goto(base+'#/lawn/cloud-A-03-03')
   await mobile.click('[data-cmd=memorial]')
+  await mobile.click('[data-action=Kneel]')
+  await mobile.locator('.garden-ui.visiting').waitFor()
+  await mobile.click('[data-cmd=end-visit]')
+  await mobile.locator('.side-panel').waitFor()
   await mobile.getByRole('tab',{name:'纪念相册'}).click()
   await mobile.getByRole('button',{name:/查看照片/}).first().click()
   await mobile.locator('.memory-expanded-photo').evaluate(img=>img.decode())

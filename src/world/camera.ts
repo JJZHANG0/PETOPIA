@@ -1,11 +1,14 @@
 import { MathUtils, Object3D, PerspectiveCamera, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { MemorialAction } from './art/visitor-care'
 import type { Landmark } from './landmarks'
 import { lawnOrigins } from './places'
 import type { IslandId, Plot, Stage } from '../types'
 
 export type CameraCommand = 'zoomIn' | 'zoomOut' | 'reset' | 'rotateLeft' | 'rotateRight'
 type View = { eye: Vector3; target: Vector3 }
+// The nearest diagonal monument is three metres away on both axes.
+const visitDistanceScale=.77
 const vector = (x: number, y: number, z: number) => new Vector3(x, y, z)
 
 export class GardenCamera {
@@ -17,6 +20,8 @@ export class GardenCamera {
   private landmark?: Landmark
   private subject?: Object3D
   private visitorFeet?: Vector3
+  private gesture?: MemorialAction
+  private beforeVisit?: View
   private lastSubject = new Vector3()
   private delta = new Vector3()
   private narrow = false
@@ -49,6 +54,12 @@ export class GardenCamera {
     }
     if (this.plot) {
       const {x,y,z,memorial}=this.plot
+      if(this.gesture){
+        const wipe=this.gesture==='Wipe'
+        const target=vector(x,y+.91,z+(wipe?-.63:.51)).add(origin)
+        const offset=wipe?vector(-2.72,.67,-2.06):vector(2.76,.82,2.12)
+        return {target,eye:target.clone().addScaledVector(offset,visitDistanceScale)}
+      }
       const target=vector(x,y+(memorial?1.06:.20),z).add(origin)
       const offset=memorial?vector(-.23,.23,3.23):vector(1.12,2.9,3.95)
       return {target,eye:target.clone().add(offset.multiplyScalar(this.narrow?1.2:1))}
@@ -71,7 +82,11 @@ export class GardenCamera {
     this.camera.aspect = this.aspect
     this.camera.updateProjectionMatrix()
     const narrow = this.camera.aspect < 0.9
-    if (narrow !== this.narrow) {
+    if (this.gesture){
+      this.narrow=narrow
+      this.beforeVisit=undefined
+      this.visit(this.gesture)
+    }else if (narrow !== this.narrow) {
       this.narrow = narrow
       if (!this.visitorFeet) this.focus(this.stage,this.plot,true,this.island,this.landmark,this.subject)
     }
@@ -93,6 +108,10 @@ export class GardenCamera {
   }
 
   focus(stage: Stage, plot?: Plot, instant = false, island: IslandId = this.island, landmark?:Landmark, subject?:Object3D) {
+    const restore=this.beforeVisit
+    this.beforeVisit=undefined
+    this.camera.zoom=1
+    this.gesture=undefined
     this.visitorFeet = undefined
     this.controls.enablePan = true
     this.controls.maxDistance = stage==='public' ? Math.max(105,140/this.aspect) : 83
@@ -106,7 +125,19 @@ export class GardenCamera {
     else this.camera.clearViewOffset()
     this.camera.aspect = this.aspect
     this.camera.updateProjectionMatrix()
-    this.move(this.view(), instant)
+    this.move(restore??this.view(), instant)
+  }
+
+  visit(name:MemorialAction){
+    if(!this.gesture)this.beforeVisit=this.flight?.to??{eye:this.camera.position.clone(),target:this.controls.target.clone()}
+    this.gesture=name
+    this.camera.clearViewOffset()
+    // Widen the lens on phones instead of placing the camera behind the next plot.
+    this.camera.zoom=visitDistanceScale*MathUtils.clamp(this.aspect/.90,.4,1)
+    this.camera.aspect=this.aspect
+    this.camera.updateProjectionMatrix()
+    // Cut to the reverse when wiping so the camera never travels through the stone.
+    this.move(this.view(),true)
   }
 
   get followingVisitor() { return !!this.visitorFeet }

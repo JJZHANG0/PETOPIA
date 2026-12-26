@@ -3,6 +3,8 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { cleaningCloth } from './world/art/visitor-care'
+import { studioStone } from './studio-stone'
 import { StudioSkeleton } from './studio-skeleton'
 import { releaseTree } from './world/plots'
 import './character-studio.css'
@@ -10,7 +12,10 @@ import './character-studio.css'
 type Figure = 'female' | 'male'
 type View = 'front' | 'back' | 'side' | 'face'
 const element = <E extends HTMLElement>(selector:string) => document.querySelector<E>(selector)!
-const labels:Record<string,string> = {Idle:'待机',Walk:'行走',Run:'小跑',Wave:'挥手',Crouch:'蹲下招呼'}
+const labels:Record<string,string> = {
+  Idle:'待机',Walk:'行走',Run:'小跑',Jump:'跳跃',Wave:'挥手',
+  Crouch:'蹲下招呼',Talk:'说话口型',Kneel:'单膝跪地',Wipe:'擦拭墓碑',Bow:'鞠躬默哀',
+}
 const canvas = element<HTMLCanvasElement>('canvas')
 const status = element('.status')
 const scrub = element<HTMLInputElement>('#time')
@@ -29,7 +34,7 @@ function openStudio() {
   const scene = new T.Scene()
   const softboxes = new RoomEnvironment()
   const reflection = new T.PMREMGenerator(renderer)
-  scene.environment = reflection.fromScene(softboxes,.045).texture
+  scene.environment = reflection.fromScene(softboxes,.04).texture
   scene.environmentIntensity = .51
   softboxes.dispose()
   reflection.dispose()
@@ -37,7 +42,7 @@ function openStudio() {
   const orbit = new OrbitControls(camera,canvas)
   orbit.enablePan = false
   orbit.minDistance = .62
-  orbit.maxDistance = 5.6
+  orbit.maxDistance = 7.0
   orbit.maxPolarAngle = Math.PI*.51
   scene.add(new T.HemisphereLight(0xfff5e7,0xc5d1d1,.97))
   const key = new T.DirectionalLight(0xffebd3,2.15)
@@ -72,6 +77,9 @@ function openStudio() {
   footShadow.rotation.x=-Math.PI/2
   footShadow.position.y=.0005
   scene.add(footShadow)
+  const stone=studioStone()
+  scene.add(stone)
+  let cloth:ReturnType<typeof cleaningCloth>|undefined
   const loader = new GLTFLoader()
   let model:T.Group|undefined, mixer:T.AnimationMixer|undefined, skeleton:StudioSkeleton|undefined
   let clips:T.AnimationClip[] = [], action:T.AnimationAction|undefined
@@ -85,12 +93,31 @@ function openStudio() {
   const setPressed = (selector:string,attribute:string,value:string) => {
     document.querySelectorAll<HTMLButtonElement>(selector).forEach(button=>button.setAttribute('aria-pressed',String(button.getAttribute(attribute)===value)))
   }
+  let activeView:View|undefined
   function view(name:View) {
+    activeView=name
     const [x,y,z,target] = presets[name]
     orbit.target.set(0,target,0)
     camera.position.set(x,y,z)
-    // Keep the whole silhouette visible on a narrow portrait canvas.
-    if(camera.aspect < .83 && name !== 'face') camera.position.z *= 1.09
+    if(name==='side' && stone.visible){
+      orbit.target.z-=.13
+      camera.position.z+=.52
+    }
+    // Frame both the apex and landing without moving the camera during a jump.
+    if(name!=='face'){
+      if(action?.getClip().name==='Jump'){
+        orbit.target.y+=.17
+        camera.position.y+=.17
+        camera.position.x*=1.23
+        camera.position.z*=1.23
+      }
+      const aspect=camera.aspect/camera.zoom
+      if(aspect<.68){
+        const scale=Math.min(1.66,.68/aspect)
+        camera.position.x*=scale
+        camera.position.z*=scale
+      }
+    }
     orbit.update()
     setPressed('[data-view]','data-view',name)
   }
@@ -121,17 +148,25 @@ function openStudio() {
       dirty=true
     }).catch(()=>{companionRequest=undefined})
   }
-  function choose(name:string) {
+  function choose(name:string,progress=0) {
     const clip=clips.find(entry=>entry.name===name)
     if(!clip || !mixer)return
     dirty=true
+    const previous=action?.getClip().name
     mixer.stopAllAction()
     action=mixer.clipAction(clip).reset().play()
     previewCompanion(name==='Crouch')
-    if(name==='Wave'||name==='Crouch') {
+    stone.visible=name==='Wipe'
+    if(name==='Wipe')view('side')
+    else if(name==='Talk')view('face')
+    else if(previous==='Talk' && activeView==='face')view('front')
+    else if(previous==='Wipe' && activeView==='side')view('side')
+    else if(name==='Jump'||previous==='Jump')view(activeView==='face'||!activeView?'front':activeView)
+    if(!['Idle','Walk','Run'].includes(name)) {
       action.setLoop(T.LoopOnce,1)
       action.clampWhenFinished=true
     }
+    action.time=progress*clip.duration
     mixer.update(0)
     setPressed('[data-clip]','data-clip',name)
     playback()
@@ -143,8 +178,8 @@ function openStudio() {
     setPressed('[data-figure]','data-figure',kind)
     const uri=sitePath(`assets/characters/${kind}`)
     const ref=element<HTMLImageElement>('#reference')
-    ref.src=uri+'-reference.webp'
-    ref.alt=(kind==='male'?'男':'女')+'访客与柯基走向广场喷泉的原始分镜局部'
+    ref.src=uri+'-front.png'
+    ref.alt=(kind==='male'?'男':'女')+'访客正面全身设定'
     element<HTMLAnchorElement>('#download').href=uri+'.glb'
     try {
       const gltf=await loader.loadAsync(uri+'.glb')
@@ -155,21 +190,35 @@ function openStudio() {
       model=gltf.scene
       scene.add(model)
       model.traverse(part=>{if(part instanceof T.Mesh)part.castShadow=part.receiveShadow=true})
+      cloth=cleaningCloth(model)
       skeleton=new StudioSkeleton(model)
       skeleton.visible=rig.checked
       scene.add(skeleton)
       mixer=new T.AnimationMixer(model)
       mixer.addEventListener('finished',()=>{playing=false;playback()})
       clips=gltf.animations
-      const buttons=clips.map(clip=>{
+      const order=Object.keys(labels)
+      const buttons=clips.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(clip=>{
         const button=document.createElement('button')
         button.textContent=labels[clip.name]??clip.name
         button.dataset.clip=clip.name
-        button.onclick=()=>{playing=true;choose(clip.name)}
+        button.onclick=()=>{
+          playing=true
+          choose(clip.name)
+          const url=new URL(location.href)
+          url.searchParams.set('clip',clip.name)
+          history.replaceState(null,'',url)
+        }
         return button
       })
       element('.clips').replaceChildren(...buttons)
-      choose('Idle')
+      const requested=new URLSearchParams(location.search).get('clip')
+      const name=clips.find(clip=>clip.name===requested)?.name??'Idle'
+      // Compare figures at the same paused frame. A reduced-motion deep link
+      // should still show the gesture without starting playback.
+      const progress=action ? Number(scrub.value)/1000
+        : !playing && name!=='Idle' ? (name==='Talk'? .25 : .5) : 0
+      choose(name,progress)
       status.hidden=true
     } catch(error) {
       if(id===loadId)status.textContent='角色载入失败，点选访客可重试。'
@@ -193,18 +242,23 @@ function openStudio() {
     playback()
   }
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button=>button.onclick=()=>view(button.dataset.view as View))
-  orbit.addEventListener('start',()=>setPressed('[data-view]','data-view',''))
+  orbit.addEventListener('start',()=>{activeView=undefined;setPressed('[data-view]','data-view','')})
   document.querySelectorAll<HTMLButtonElement>('[data-figure]').forEach(button=>button.onclick=()=>{
     const kind=button.dataset.figure as Figure
-    history.replaceState(null,'','?figure='+kind)
+    const url=new URL(location.href)
+    url.searchParams.set('figure',kind)
+    history.replaceState(null,'',url)
     void figure(kind)
   })
   const resize=()=>{
     const {width,height}=canvas.getBoundingClientRect()
     dirty=true
     renderer.setSize(width,height,false)
-    camera.aspect=width/Math.max(1,height)
+    // Leave space for the view selector while shadows continue below it.
+    camera.zoom=Math.max(.5,1-68/height)
+    camera.setViewOffset(width,height,0,34,width,height)
     camera.updateProjectionMatrix()
+    if(activeView)view(activeView)
   }
   new ResizeObserver(resize).observe(canvas.parentElement!)
   resize()
@@ -220,6 +274,10 @@ function openStudio() {
     }
     last=ms
     if(dirty && !document.hidden){
+      if(action){
+        const clip=action.getClip()
+        cloth?.(clip.name==='Wipe'?action.time/clip.duration:undefined)
+      }
       if(skeleton?.visible)skeleton.pose()
       renderer.render(scene,camera)
       dirty=false
@@ -232,6 +290,6 @@ catch(error) {
   status.textContent='当前设备无法开启 3D 预览，可下载 GLB 查看模型。'
   const kind=new URLSearchParams(location.search).get('figure')==='male'?'male':'female'
   element<HTMLAnchorElement>('#download').href=sitePath(`assets/characters/${kind}.glb`)
-  element<HTMLImageElement>('#reference').src=sitePath(`assets/characters/${kind}-reference.webp`)
+  element<HTMLImageElement>('#reference').src=sitePath(`assets/characters/${kind}-front.png`)
   console.error(error)
 }

@@ -112,9 +112,11 @@ export function portrait(w:Workshop, head:T.Group, male:boolean, skin:T.Material
     const t=(i-4)/4,x=.047*t,y=1.117+.009*t*t+.0015*t
     return [x,y,front(x,y)-.0019]
   })
-  lock(head,mouth,[.0005,.0016,.0021,.0022,.0023,.0022,.0021,.0016,.0005],
+  const lips=w.group('Mouth',head)
+  lips.userData.pivot=mouth[4]
+  lock(lips,mouth,[.0005,.0016,.0021,.0022,.0023,.0022,.0021,.0016,.0005],
     [.0006,.0015,.002,.002,.002,.002,.002,.0015,.0006],'#ad735e',skin,Math.PI/2)
   const lip:Point[]=mouth.slice(1,-1).map(([x,y])=>[x,y-.004,front(x,y-.004)-.0007])
-  lock(head,lip,[.0004,.002,.003,.0035,.003,.002,.0004],[.001,.0018,.0022,.0024,.0022,.0018,.001],'#e2a290',skin,Math.PI/2)
+  lock(lips,lip,[.0004,.002,.003,.0035,.003,.002,.0004],[.001,.0018,.0022,.0024,.0022,.0018,.001],'#e2a290',skin,Math.PI/2)
 
 }

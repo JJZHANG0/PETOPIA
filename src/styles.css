@@ -281,3 +281,16 @@ button:active:not(:disabled) { filter: brightness(.92) }
 .visitor-switch{margin-top:14px;font-size:13px}.visitor-switch>span{margin-right:auto}.visitor-switch button[aria-pressed=true]{color:white;background:#84613c}
 .island-cover{width:100%;aspect-ratio:1.85;object-fit:cover;border-radius:9px}
 @media(max-width:650px){.location-title{top:calc(var(--header-h) + 10px);padding:7px 12px}.destination-card{min-width:180px;min-height:64px}.destination-thumb{width:57px;height:54px}.brand span{font-size:18px}.garden-ui[data-panel=plot] .location-title{display:none}}
+
+/* During a gesture keep the entire stone visible, including on a phone. */
+.visit-actions { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px }
+.visit-actions button { padding:5px 3px;text-wrap:balance }
+.garden-ui.visiting :is(.side-panel,.destination,.location-title) { display:none }
+.visit-controls {
+  position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--footer-h) + 12px);
+  display:flex;align-items:center;white-space:nowrap;gap:16px;padding:4px 4px 4px 20px;
+  border:1px solid #dcc095;border-radius:30px;background:#fffaed;color:var(--ink);
+  font-size:14px;box-shadow:var(--shadow);pointer-events:auto;
+}
+.visit-controls button { min-height:44px;padding:0 16px;border-radius:24px;background:var(--forest);color:#fff }
+.visit-controls button:hover { background:#1d392c }

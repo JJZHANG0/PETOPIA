@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { buildServer } from '../server/index.mjs'
 import { checkBoot } from './boot-browser-checks.mjs'
-import { observeGardenPlayer } from './player-browser-checks.mjs'
+import { observeGardenPlayer, checkMemorialActions } from './player-browser-checks.mjs'
 
 const screenshotDir = process.env.PETOPIA_SCREENSHOTS
 const browserOptions = process.env.PETOPIA_BROWSER
@@ -205,6 +205,7 @@ async function runDesktop(browser, base, errors) {
     await page.waitForURL(base + '/#/lawn/' + example.id)
     await page.getByRole('heading', { name: example.memorial.name, exact: true }).waitFor()
     await screenshot(page, 'memorial')
+    await checkMemorialActions(page)
     await page.getByRole('button', { name: '关闭面板' }).click()
     await clickWorld(page, 'lawn', [empty.x, empty.y + 0.16, empty.z])
     await page.waitForURL(base + '/#/lawn/' + empty.id)

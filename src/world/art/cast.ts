@@ -4,14 +4,15 @@ import { sitePath } from '../../site-path'
 import type { IslandId, Plot, Stage } from '../../types'
 import { releaseTree } from '../plots'
 import { canPassMemorials, groundAt, spawnFor } from '../walk-surface'
-import { visitorJump } from './character-motion'
+import { cleaningCloth, wipeReach, type MemorialAction } from './visitor-care'
 
 export type VisitorStyle = 'female' | 'male'
 type Gait = 'Idle' | 'Walk' | 'Run' | 'Jump'
 interface Actor {
   model: T.Group
   mixer: T.AnimationMixer
-  actions: Map<Gait, T.AnimationAction>
+  actions: Map<Gait | MemorialAction, T.AnimationAction>
+  cloth?: ReturnType<typeof cleaningCloth>
   gait?: Gait
   blendTime: number
 }
@@ -20,6 +21,25 @@ const jumpSpeed = 4.9
 const gravity = 13.8
 const jogSpeed = 1.65
 const jumpDuration = 2 * jumpSpeed / gravity
+
+// Frames 12–28 of the 30 fps Jump are airborne. Resample even constant,
+// optimised tracks at both boundaries, leaving vertical travel to physics.
+function airborneClip(source:T.AnimationClip) {
+  const clip=source.clone()
+  clip.duration=jumpDuration
+  for(const track of clip.tracks){
+    const sample=track.InterpolantFactoryMethodLinear()
+    const width=track.getValueSize()
+    track.times=new Float32Array(17)
+    track.values=new Float32Array(17*width)
+    for(let i=0;i<=16;i++){
+      track.times[i]=i*jumpDuration/16
+      track.values.set(sample.evaluate((12+i)/30),i*width)
+      if(track.name==='Pelvis.position')track.values[i*width+1]=track.values[1]
+    }
+  }
+  return clip
+}
 
 function face(actor: Actor, dx: number, dz: number, dt: number) {
   if (Math.hypot(dx, dz) < .00001) return
@@ -51,11 +71,12 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
   let stage: Stage, island: IslandId, ground = 0
   let person: Actor | undefined, dog: Actor | undefined
   let requestedStyle: VisitorStyle | undefined
+  let visit: {name: MemorialAction, origin: T.Vector3, done: (ok:boolean)=>void, action?:T.AnimationAction} | undefined
   let closed = false, version = 0, shadowAge = 0, shadowDirty = false
   let yaw = .06, speed = 0, verticalSpeed = 0, airborne = false, introLeft = 0
 
   function placeModels() {
-    person?.model.position.copy(position)
+    if(!visit?.action)person?.model.position.copy(position)
     if (dog) {
       dog.model.position.copy(dogPosition)
       dog.model.position.y -= .010 * dog.model.scale.y
@@ -148,8 +169,53 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
     dogPosition.y = groundAt(stage, island, dogPosition.x, dogPosition.z) ?? dogPosition.y
   }
 
+  function stopVisit() {
+    if(!visit)return
+    visit=undefined
+    if(person){
+      person.cloth?.()
+      person.mixer.stopAllAction()
+      person.gait=undefined
+      person.model.rotation.y=yaw
+      animate(person,'Idle',1,0,false)
+    }
+    if(dog)dog.model.visible=true
+    placeModels()
+    shadowChanged()
+  }
+
+  function updateVisit(dt:number) {
+    if(!visit)return
+    if(dog)dog.model.visible=false
+    if(!person){
+      if(!requestedStyle)visit.done(false)
+      return
+    }
+    const {name,origin,done}=visit
+    if(!visit.action){
+      const action=person.actions.get(name)
+      if(!action){done(false);return}
+      person.mixer.stopAllAction()
+      const actor=person.model
+      actor.position.copy(origin)
+      // The flat reverse stays clear of the carved animal, lanterns and flowers.
+      actor.rotation.y=name==='Wipe'?Math.PI:0
+      actor.position.z+=name==='Wipe'?-.493-wipeReach*actor.scale.z:1.12
+      action.clampWhenFinished=true
+      visit.action=action.reset().setLoop(T.LoopOnce,1).play()
+      shadowChanged()
+    }
+    const action=visit.action
+    person.mixer.update(dt)
+    if(name==='Wipe')person.cloth?.(action.time/action.getClip().duration)
+    shadowAge+=dt
+    if(shadowAge>=.10){shadowChanged();shadowAge=0}
+    if(action.paused)done(true)
+  }
+
   function update(dt: number, direction: T.Vector3, jump: boolean) {
     dt = T.MathUtils.clamp(dt, 0, .10)
+    if(visit)return updateVisit(dt)
     const x = position.x, z = position.z, y = position.y
     const dogX = dogPosition.x, dogZ = dogPosition.z
     if (jump || direction.lengthSq() || motion.matches) introLeft = 0
@@ -214,7 +280,7 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
     const isDog = kind === 'corgi'
     if (closed || (!isDog && epoch !== version)) { releaseTree(model); return }
     const mixer = new T.AnimationMixer(model)
-    const actions = new Map<Gait,T.AnimationAction>()
+    const actions = new Map<Gait | MemorialAction,T.AnimationAction>()
     const gaits: Gait[] = isDog ? ['Idle', 'Walk'] : ['Idle', 'Walk', 'Run']
     for (const gait of gaits) {
       const clip = animations.find(clip => clip.name === gait)
@@ -222,18 +288,26 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
       actions.set(gait, mixer.clipAction(clip))
     }
     if (!isDog) {
-      const action = mixer.clipAction(visitorJump(jumpDuration)).setLoop(T.LoopOnce, 1)
+      const jump=animations.find(clip=>clip.name==='Jump')
+      if(!jump){releaseTree(model);throw Error('角色资源缺少 Jump 动画。')}
+      const action = mixer.clipAction(airborneClip(jump)).setLoop(T.LoopOnce, 1)
       action.clampWhenFinished = true
       actions.set('Jump', action)
+      for(const name of ['Wipe','Kneel','Bow'] as const){
+        const clip=animations.find(c=>c.name===name)
+        if(clip)actions.set(name,mixer.clipAction(clip))
+      }
     }
     model.traverse(node => { if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true })
     model.name = isDog ? 'CompanionCorgi' : 'PlayerVisitor'
     model.scale.setScalar(isDog ? 1.13 : 1.08)
     model.rotation.y = isDog ? -.17 : yaw
     const actor: Actor = {model, mixer, actions, blendTime: 0}
-    if (isDog) dog = actor
+    if (isDog) {dog=actor;model.visible=!visit}
     else {
+      actor.cloth=cleaningCloth(model)
       if (person) remove(person)
+      if(visit)visit.action=undefined
       person = actor
     }
     parent.add(model)
@@ -258,7 +332,12 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
   start('corgi', 0)
   style(initial)
   return {
-    position, stage: enter, style, update,
+    position, stage: enter, style, update, stopVisit,
+    visit(name:MemorialAction,origin:T.Vector3,done:(ok:boolean)=>void){
+      stopVisit()
+      visit={name,origin,done}
+      updateVisit(0)
+    },
     dispose() {
       closed = true
       if (person) remove(person)

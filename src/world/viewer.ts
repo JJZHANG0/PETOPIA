@@ -7,6 +7,7 @@ import { skyTexture, skyLight, cloudBanks } from './sky'
 import { findLandmark } from './landmarks'
 import { memorialLens } from './memorial-lens'
 import { lawnOrigins } from './places'
+import type { MemorialAction } from './art/visitor-care'
 import { loadCast, type VisitorStyle } from './art/cast'
 import { plazaExit } from './plaza-map'
 import { visitorInput } from './visitor-input'
@@ -68,6 +69,16 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   scene.add(visitors)
   let style: VisitorStyle = 'female'
   let party: ReturnType<typeof loadCast> | undefined
+  let visitDone: ((ok:boolean)=>void) | undefined
+  function endVisit(ok=true) {
+    if(!visitDone)return
+    const done=visitDone
+    visitDone=undefined
+    party?.stopVisit()
+    visitors.visible=false
+    camera.focus(stage,data.find(plot=>plot.id===selected),true,island)
+    done(ok)
+  }
   const input = visitorInput(canvas, () => visitors.visible && !document.hidden &&
     !canvas.closest('[inert]') && handlers.canWalk(), listeners.signal)
   const hovered = new T.Mesh(new T.RingGeometry(1.20, 1.26, 56), new T.MeshBasicMaterial({ color: 0xffe2a4, transparent: true, opacity: 0.87, depthWrite: false, side: T.DoubleSide }))
@@ -127,11 +138,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   canvas.addEventListener('pointerup', event => {
     const click = down && down.id === event.pointerId && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 6
     down = undefined
-    if (click) { const hit = pick(event); if (hit) handlers.pick(hit) }
+    if (click && !visitDone) { const hit = pick(event); if (hit) handlers.pick(hit) }
   }, listen)
   canvas.addEventListener('pointercancel', () => { down = undefined }, listen)
   canvas.addEventListener('pointermove', event => {
-    if (event.buttons || event.pointerType !== 'mouse') return
+    if (visitDone || event.buttons || event.pointerType !== 'mouse') return
     const hit = pick(event)
     canvas.style.cursor = hit ? 'pointer' : 'grab'
     hovered.visible = !!hit && hit.kind!=='landmark' && hit.kind!=='island'
@@ -153,6 +164,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault()
     renderer.setAnimationLoop(null)
+    endVisit(false)
     handlers.fail()
   }, listen)
 
@@ -202,6 +214,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       plots.select(data.find(p => p.id === selected))
     },
     focus(next: Stage, id: string | null, instant = false, activeIsland:IslandId = 'cloud-garden', landmarkId?:string|null) {
+      endVisit()
       const keepFollowing = camera.followingVisitor && stage === next && island === activeIsland && !id && !landmarkId
       island=activeIsland
       const changed=env.show(next,island)
@@ -244,6 +257,22 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
         camera.focus(stage,plot,instant||changed,island,landmark,landmark?env.active?.follows?.get(landmark.id):undefined)
       }
     },
+    visit(name:MemorialAction,done:(ok:boolean)=>void){
+      const plot=data.find(p=>p.id===selected)
+      if(!hasMemorialFocus || !plot?.memorial){done(false);return}
+      endVisit()
+      input.clear()
+      party ??= loadCast(visitors, style, () => {renderer.shadowMap.needsUpdate=true}, () => data)
+      party.stage(stage,island)
+      party.style(style)
+      const origin=new T.Vector3(...lawnOrigins[island]).add(new T.Vector3(plot.x,plot.y,plot.z))
+      visitors.visible=true
+      visitDone=done
+      hovered.visible=false
+      camera.visit(name)
+      party.visit(name,origin,endVisit)
+    },
+    endVisit,
     visitor(nextStyle:VisitorStyle){
       style=nextStyle
       party?.style(style)
@@ -251,6 +280,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     camera(action: CameraCommand) { camera.command(action) },
     dispose() {
       renderer.setAnimationLoop(null)
+      endVisit()
       listeners.abort()
       party?.dispose()
       size.disconnect()

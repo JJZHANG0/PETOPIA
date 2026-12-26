@@ -9,7 +9,7 @@ export async function inspectCharacter(kind,base64) {
   const gltf=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonSize)))
   if(gltf.skins?.length!==1 || gltf.skins[0].inverseBindMatrices===undefined)throw Error('Expected one bound armature')
   const {scene,animations}=await new GLTFLoader().parseAsync(bytes.buffer,'')
-  const meshes=[], expected=kind==='corgi'?['Idle','Walk']:['Idle','Walk','Run','Wave','Crouch']
+  const meshes=[], expected=kind==='corgi'?['Idle','Walk']:['Idle','Walk','Run','Wave','Crouch','Jump','Talk','Kneel','Wipe','Bow']
   const samples=[], box=new T.Box3(), vertex=new T.Vector3(), rest=new T.Vector3()
   scene.updateMatrixWorld(true)
   scene.traverse(n=>{if(n.isMesh)meshes.push(n)})
@@ -53,6 +53,8 @@ export async function inspectCharacter(kind,base64) {
   if(!samples.length||Math.abs(box.min.y)>.07)throw Error('Invalid rest pose or ground height')
 
   if(kind!=='corgi'){
+    const speech=T.AnimationClip.findByName(animations,'Talk')?.tracks.find(track=>track.name==='Mouth.scale')
+    if (!rigid.has('Mouth') || !speech || Math.max(...speech.values)<2 || Math.min(...speech.values)>.8) throw Error('Missing mouth shapes')
     const idle=T.AnimationClip.findByName(animations,'Idle')
     for(const name of ['EyeL','EyeR']){
       const blink=idle?.tracks.find(track=>track.name===name+'.scale')

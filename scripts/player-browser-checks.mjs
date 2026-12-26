@@ -34,6 +34,8 @@ export async function observeGardenPlayer(context) {
       screen.project(camera)
       return {
         x: point.x, y: point.y, z: point.z, camera: camera.position.toArray(),
+        visible: player.visible && player.parent.visible,
+        cloth: player.getObjectByName('CleaningCloth')?.visible,
         direction: camera.getWorldDirection(point).toArray(), screen: screen.toArray(), knee: knee?.quaternion.x
       }
     }
@@ -141,4 +143,27 @@ export async function checkPlayerControls(page) {
   await page.keyboard.press('Escape')
   await page.locator('.side-panel').waitFor({state:'hidden'})
   await move(page, ['s'])
+}
+
+export async function checkMemorialActions(page) {
+  const before = await snapshot(page)
+  for (const name of ['Wipe','Kneel','Bow']) {
+    const trigger=page.locator('[data-action='+name+']')
+    await trigger.click()
+    await page.waitForFunction(wiping=>{
+      const current=window.readGardenPlayer()
+      return current?.visible && current.cloth===wiping
+    },name==='Wipe')
+    if(name==='Wipe'){
+      const start=await snapshot(page)
+      await page.waitForFunction(knee=>Math.abs(window.readGardenPlayer().knee-knee)>.1,start.knee)
+      await page.keyboard.press('Escape')
+    }
+    if(name==='Kneel')await page.click('[data-cmd=end-visit]')
+    // Bow should restore the previous view on its own.
+    await page.locator('.side-panel').waitFor()
+    const after=await snapshot(page)
+    assert(!after.visible && !after.cloth && distance(before,after)<.001)
+    assert(await trigger.evaluate(button=>document.activeElement===button))
+  }
 }
