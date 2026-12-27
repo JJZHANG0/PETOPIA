@@ -27,8 +27,27 @@ async function fixture(t) {
     method: 'POST', headers: { Origin: url, Cookie: cookie, 'Content-Type': 'application/json', ...headers },
     body: typeof data === 'string' ? data : JSON.stringify(data),
   })
-  return { endpoint, visitor, post }
+  return { url, endpoint, visitor, post }
 }
+
+test('the Vite development proxy preserves same-origin plaza writes and rejects other origins', async t => {
+  const { url, visitor } = await fixture(t)
+  const { createServer } = await import('vite')
+  const config = (await import('../../vite.config.mjs')).default({mode:'development'})
+  // Use the actual project proxy, pointing only its upstream at the in-memory fixture.
+  config.server.proxy['/api'].target=url
+  const vite=await createServer({...config, configFile:false, logLevel:'error',
+    server:{...config.server, port:0, hmr:false}, optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  await vite.listen()
+  const base= new URL(vite.resolvedUrls.local[0])
+  const cookie=await visitor()
+  const send=origin=>fetch(new URL('api/presence',base), {
+    method:'POST', headers:{origin, cookie, 'Content-Type':'application/json'}, body:JSON.stringify(spawn)
+  })
+  assert.equal((await send(base.origin)).status,200)
+  assert.equal((await send('https://outside.example')).status,403)
+})
 
 test('presence uses the existing session, same-origin JSON checks and a small body cap', async t => {
   const { endpoint, visitor, post } = await fixture(t)

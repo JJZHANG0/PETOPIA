@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '127.0.0.1',
-      proxy: { '/api': 'http://127.0.0.1:4174' }
+      // Keep the browser-facing Host so the API can compare it to Origin.
+      proxy: { '/api': { target: 'http://127.0.0.1:4174', changeOrigin: false } }
     }
   }
 })
