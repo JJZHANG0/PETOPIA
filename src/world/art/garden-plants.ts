@@ -10,7 +10,10 @@ const packs={
   'cloud-isle/meadow':['boxwood','azalea','tuft'],
   'gardens/seasonal':['willow','ginkgo','pink','camellia','barberry','maple']
 } as const
-type Plant=(typeof packs)[keyof typeof packs][number]
+// Individual GLBs use metres of height on land and metres of spread on water.
+type Specimen='cherry'|'evergreen'|'zelkova'|'heuchera'|'astilbe'|'pieris'|'spirea'|'abelia'
+  |'canna'|'pink-lily'|'white-lily'|'pads'|'boxwood'|'maidenhair'|'grass'
+type Plant=(typeof packs)[keyof typeof packs][number] | `botanical/${Specimen}`
 type Row=[x:number,y:number,z:number,scale:number,yaw:number,tone:number]
 
 // Keep the planting plan in island coordinates. Every instance uses one uniform scale.
@@ -48,40 +51,54 @@ export function gardenPlants(w:Workshop,parent:T.Group,seed:number){
   }
   function finish(changed?:()=>void){
     const loader=new GLTFLoader()
-    for(const [file,keys] of Object.entries(packs)){
-      if(!keys.some(k=>rows.has(k)))continue
+    function load(file:string,specimen?:Plant){
       loader.load(sitePath('assets/'+file+'.glb'),({scene})=>{
         scene.traverse(node=>{
           if(!(node instanceof T.Mesh))return
-          node.material.dispose()
-          const geo:T.BufferGeometry=node.geometry
-          const batch=rows.get(node.name as Plant)
-          if(!batch||!w.root.parent){geo.dispose();return}
+          const key=specimen??(node.name as Plant)
+          const geo:T.BufferGeometry=node.geometry, batch=rows.get(key)
+          const source:T.MeshStandardMaterial=node.material
+          if(!batch||!w.root.parent){
+            source.map?.dispose()
+            source.dispose()
+            geo.dispose()
+            return
+          }
+          // V3 packs store colour per vertex. The individual plants use authored
+          // normals, albedo and, for fine leaf margins, an alpha cutoff.
           w.geometry(geo)
-          geo.computeVertexNormals()
-          // Keep nearby plants batched, but let the frustum reject distant banks.
+          const material=specimen?w.material(source):w.leaf
+          if(specimen){
+            if(source.map)w.texture(source.map).anisotropy=4
+          }else{
+            source.dispose()
+            geo.computeVertexNormals()
+          }
+          // A pond or a tree well should be culled independently of the one
+          // across the plaza, even when only a few copies share the material.
           const cells=new Map<string,Row[]>()
           for(const row of batch){
-            const cell=batch.length<16?'all':Math.floor(row[0]/16)+','+Math.floor(row[2]/16)
+            const cell=!specimen&&batch.length<16?'all':Math.floor(row[0]/16)+','+Math.floor(row[2]/16)
             if(!cells.has(cell))cells.set(cell,[])
             cells.get(cell)!.push(row)
           }
           for(const plants of cells.values()){
-            const mesh=new T.InstancedMesh(geo,w.leaf,plants.length),pose=new T.Object3D()
-            mesh.name=node.name
+            const mesh=new T.InstancedMesh(geo,material,plants.length),pose=new T.Object3D()
+            mesh.name=specimen?'Botanical / '+key.slice('botanical/'.length):node.name
             if(import.meta.env.DEV){
-              mesh.userData.assetId=node.name
+              mesh.userData.assetId=key
               mesh.userData.vkSource='src/world/art/garden-plants.ts#finish/'+file+'.glb/'+node.name
             }
             mesh.receiveShadow=true
-            mesh.castShadow=plants.some(r=>r[3]>.6)&&['willow','cherry','maple','ginkgo','magnolia','juniper','broadleaf'].includes(node.name)
+            mesh.castShadow=plants.some(r=>r[3]>.6)&&['willow','cherry','maple','ginkgo','magnolia','juniper','broadleaf',
+              'botanical/cherry','botanical/evergreen','botanical/zelkova'].includes(key)
             plants.forEach(([x,y,z,s,a,color],i)=>{
               pose.position.set(x,y,z)
               pose.scale.setScalar(s)
               pose.rotation.y=a
               pose.updateMatrix()
               mesh.setMatrixAt(i,pose.matrix)
-              mesh.setColorAt(i,new T.Color(color))
+              if(!specimen)mesh.setColorAt(i,new T.Color(color))
             })
             group.add(mesh)
           }
@@ -89,6 +106,8 @@ export function gardenPlants(w:Workshop,parent:T.Group,seed:number){
         if(w.root.parent)changed?.()
       },undefined,error=>console.warn('Garden asset unavailable',file,error))
     }
+    for(const [file,keys] of Object.entries(packs))if(keys.some(k=>rows.has(k)))load(file)
+    for(const key of rows.keys())if(key.startsWith('botanical/'))load('gardens/'+key,key)
   }
   return {add,flowers,lawn,finish}
 }

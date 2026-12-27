@@ -1,6 +1,6 @@
 import { companionPath } from './companion-path'
 import * as T from 'three'
-import { plazaLayout } from '../plaza-map'
+import { crescentTrees, plazaLayout } from '../plaza-map'
 import { companionFurniture } from './companion-furniture'
 import { gardenPlants } from './garden-plants'
 import { Workshop } from './workshop'
@@ -102,17 +102,27 @@ export function courtGarden(root:T.Group,changed:()=>void){
       case 'rose-parterre':
         for(let i=-5;i<=5;i++){
           const [x,z]=at(i*.74,0)
-          add(i%2?'pink':'camellia',x,.29,z,i%2?.86:.61)
+          if(Math.abs(i)===3)add('botanical/abelia',x,.29,z,1.03)
+          else if(i===0)add('botanical/spirea',x,.29,z,.83)
+          else add(i%2?'pink':'camellia',x,.29,z,i%2?.86:.61)
           for(const side of [-1,1]){
             const [a,b]=at(i*.74,side*.72*Math.sqrt(1-(i/6)**2))
-            add(i%3?'lavender':'fern',a,.29,b,.92)
+            if(Math.abs(i)===2)add(side<0?'botanical/heuchera':'botanical/astilbe',a,.29,b,side<0?.43:.58)
+            else if(i%3===0)add('botanical/maidenhair',a,.29,b,.46)
+            else add('lavender',a,.29,b,.92)
           }
         }
         break
       case 'water-garden':
-        for(const side of [-1,1])for(let i=0;i<9;i++){
-          const [x,z]=at(side*1.97+Math.cos(i*2.4)*.39*Math.sqrt(i),.29*side+Math.sin(i*2.4)*.24*Math.sqrt(i))
-          add(i%4? 'pads':side<0?'whiteLily':'pinkLily',x,.498,z,.7)
+        // Top of the water cylinder is .455 + .055/2. Leave the central jets
+        // clear and turn the flowers toward opposite banks of each basin.
+        for(const side of [-1,1]){
+          const [x,z]=at(side*1.91,side*.22)
+          add(side<0?'botanical/white-lily':'botanical/pink-lily',x,.483,z,1.22,p.angle+side*.69)
+          for(const [u,v,spread] of [[2.8,-.33,.79],[1.35,-.66,.84],[1.24,.93,.72]]){
+            const [a,b]=at(side*u,side*v)
+            add('botanical/pads',a,.483,b,spread)
+          }
         }
         break
       case 'paw-armillary':
@@ -132,12 +142,35 @@ export function courtGarden(root:T.Group,changed:()=>void){
       case 'grooming-salon':for(const u of [-1.92,.42])box(u,2.23,1.01,.31);break
     }
   }
+  for(const {x,z} of crescentTrees){
+    if(Math.abs(x)>10)add('botanical/zelkova',x,-.043,z,z>0?6.37:7.14)
+    else if(z>0)add('botanical/cherry',x,-.104,z,x<0?5.55:5.2,x<0?.24:2.91)
+    else add('magnolia',x,-.032,z,1.38)
+    // Follow the curved strip of turf, keeping the lower edge inside its curb.
+    const angle=Math.atan2(z,x)
+    for(const [k,da] of [-.061,-.024,.018,.059].entries()){
+      const a=angle+da,r=k%2?14.36:14.29
+      add(k%3?'botanical/maidenhair':'lilac',Math.cos(a)*r,.017,Math.sin(a)*r,k%3?.57:.68)
+      add('tuft',Math.cos(a)*13.95,.021,Math.sin(a)*13.95,.8,a,0xb8d69d)
+      for(const da of [-.007,.006]){
+        const t=a+da
+        add('botanical/grass',Math.cos(t)*13.57,.023,Math.sin(t)*13.57,.16+.045*(1+Math.sin(t*55)))
+      }
+    }
+  }
   for(let q=0;q<4;q++){
     for(let j=0;j<4;j++){
       const a=q*Math.PI/2+.46+.215*j
       for(let k=-1;k<=1;k++){
         const t=a+k*.052
-        add(k===0?'pink':'azalea',14*Math.cos(t),.025,14*Math.sin(t),k===0?.82:.61)
+        const x=14*Math.cos(t),z=14*Math.sin(t)
+        if(Math.min(Math.abs(x),Math.abs(z))<7.5){
+          // Low, light flowers over dark foliage at the feet of the new trees.
+          const r=k===0?13.62:14.05
+          add(k===0?'botanical/heuchera':'botanical/astilbe',r*Math.cos(t),.024,r*Math.sin(t),k===0?.5:.73)
+        }else if(j===1&&k===0)add('botanical/spirea',x,.025,z,.71)
+        else if(j===2&&k===0)add('botanical/boxwood',x,.025,z,.98)
+        else add(k===0?'pink':'azalea',x,.025,z,k===0?.82:.61)
       }
     }
     // Four tree wells per quadrant. Leave the road gaps between quadrants open.

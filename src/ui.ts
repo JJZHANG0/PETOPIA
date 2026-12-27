@@ -54,7 +54,7 @@ function guide(webgl: boolean) {
     <dl class="guide-list">
       <div><dt>${icon('bag')} 背包</dt><dd>按 B 打开或关闭背包，也可以点击顶部的「背包」。</dd></div>
       <div><dt>${icon('map')} 园区导航</dt><dd>点选入口进入广场，点金环喷泉前往云端花园。「园区漫游」可选择三座主题岛。</dd></div>
-      ${webgl ? `<div><dt>${icon('compass')} 角色移动</dt><dd>W 向前、S 向后，A 和 D 分别向左、向右。按空格跳跃，行走中也可以跳。拖动视角可改变前进方向。关闭面板或返回全岛后可继续漫游。</dd></div>` : ''}
+      ${webgl ? `<div><dt>${icon('compass')} 角色移动</dt><dd>W 向前、S 向后，A 和 D 分别向左、向右。按空格跳跃，行走中也可以跳。拖动视角可改变前进方向。关闭面板或离开景点后可继续漫游。</dd></div>` : ''}
       <div><dt>${icon('mouse')} 视角控制</dt><dd>拖动旋转，滚轮缩放，右键拖动平移。触屏上可用双指缩放和平移。</dd></div>
       <div><dt>${icon('grid')} 墓位名录</dt><dd>名录列出每个墓位的位置和状态。使用 Tab 切换、Enter 选择，Esc 关闭面板。</dd></div>
     </dl>${webgl ? `<div class="guide-camera">${button('rotateLeft', '向左旋转', 'left', 'outline-icon')}${button('rotateRight', '向右旋转', 'right', 'outline-icon')}<button data-cmd="reset" class="secondary-btn">${icon('compass')} 复位视角</button></div>` : ''}`
@@ -243,7 +243,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
     const action=stage==='public'?'cemetery':stage==='gate'?'public':onIsland?'lawn':'directory'
     const target=stage==='gate'?'公共广场':stage==='public'?'云端花园岛':onIsland?lawn:'墓位名录'
     const hint=stage==='gate'?'穿过石门':stage==='public'?'前往纪念园':onIsland?'进入草坪':'查看 '+(data?.plots.length||25)+' 个墓位'
-    setMarkup(destination,scene?`<div class="landmark-controls"><button type="button" data-cmd="leave-landmark">${icon('back')}返回全岛</button><button type="button" data-cmd="introduction">${icon('book')}景点图鉴</button></div>`:`<button type="button" class="destination-card" data-cmd="${action}" aria-label="${hint} · ${target}">
+    setMarkup(destination,scene?`<div class="landmark-controls"><button type="button" data-cmd="leave-landmark">${icon('back')}返回漫游</button><button type="button" data-cmd="introduction">${icon('book')}景点图鉴</button></div>`:`<button type="button" class="destination-card" data-cmd="${action}" aria-label="${hint} · ${target}">
       <img class="destination-thumb" src="${sitePath(`assets/${state.island}-view.webp`)}" alt=""><span class="destination-copy"><span class="destination-kicker">${icon('pin')}${onIsland?'园内草坪':'目的地'}</span><strong>${target}</strong><span class="destination-link">${hint}${icon('arrow')}</span></span></button>
       ${onIsland?`<button class="island-intro" data-cmd="introduction">${icon('book')} 墓园介绍</button>`:''}`)
     const crumbs:Stage[]=stage==='public'?['public']:stage==='gate'?['gate']:stage==='lawn'?['public',islandStages[state.island],'lawn']:['public',stage]

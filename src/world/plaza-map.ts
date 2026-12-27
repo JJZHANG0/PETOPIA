@@ -15,6 +15,12 @@ export const plazaLayout = (placements as Placement[]).map(p => {
 const bridges = plazaLayout.filter(p => p.island)
 const clearance = .25
 
+// Both ends of each grass crescent are clear of the benches and spoke walks.
+export const crescentTrees = [-1,1].flatMap(side=>[-1,1].flatMap(end=>[
+  {x:side*6.55,z:end*12.38},
+  {x:side*12.38,z:end*6.55},
+]))
+
 export function plazaExit(x:number, z:number):IslandId|undefined {
   for (const bridge of bridges) {
     const dx=x-bridge.x, dz=z-bridge.z
@@ -43,6 +49,7 @@ function pavilionFloor(x:number,z:number) {
 
 // Ground obstacles are specified in the same local coordinates as their editable models.
 export function plazaFloor(x:number,z:number):number|null {
+  if(crescentTrees.some(t=>(t.x-x)**2+(t.z-z)**2<(.26+clearance)**2))return null
   for (const p of plazaLayout) {
     const dx=x-p.x, dz=z-p.z
     if (Math.abs(dx)>8 || Math.abs(dz)>8) continue

@@ -1,19 +1,6 @@
-import { sitePath } from '../../site-path'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Workshop } from './workshop'
-
-function moonDisc(w:Workshop,parent:T.Group){
-  // The face is cropped from the moon in the supplied Moonlake cover.
-  const tex=w.texture(new T.TextureLoader().load(sitePath('assets/moonlake/moon-face.webp')))
-  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
-  const mat=w.material(new T.MeshBasicMaterial({map:tex,color:0xfffbf2,toneMapped:false,fog:false}))
-  const globe=w.geometry(new T.SphereGeometry(4.1,64,40)),uv=globe.getAttribute('uv'),p=globe.getAttribute('position')
-  for(let i=0;i<p.count;i++)uv.setXY(i,.50+p.getX(i)*.120,.50+p.getY(i)*.120)
-  const moon=new T.Mesh(globe,mat)
-  moon.position.set(36,26,-58);moon.lookAt(-6,3.65,16.8);parent.add(moon)
-  return moon
-}
 
 export function glowMap(w:Workshop) {
   const c=document.createElement('canvas');c.width=c.height=128
@@ -26,10 +13,7 @@ export function glowMap(w:Workshop) {
 }
 
 export function moonWater(w:Workshop,parent:T.Group) {
-  const moon=moonDisc(w,parent)
-  const aura=w.material(new T.SpriteMaterial({map:glowMap(w),color:0xffd9b6,transparent:true,opacity:.42,
-    blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}))
-  const halo=new T.Sprite(aura);halo.scale.set(24,24,1);halo.position.copy(moon.position);parent.add(halo)
+  // The shared sky supplies the moon and halo to both the eye and the reflected camera.
   const water=new Reflector(w.geometry(new T.CircleGeometry(1,144)),{
     textureWidth:640,textureHeight:448,multisample:0,clipBias:.004,
     shader:{

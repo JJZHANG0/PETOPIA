@@ -6,6 +6,7 @@ import { buildCityArchitecture } from './cityBuildings'
 import { cityWater, terracedFalls } from './cityWater'
 import { cityLightRail } from './cityRail'
 import { parkPlants } from './park-plants'
+import { gardenPlants } from './garden-plants'
 
 function paving(w:Workshop) {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512
@@ -84,10 +85,16 @@ function cityFountain(w:Workshop,g:T.Group,parts:PlazaParts,flow:T.Material) {
   return body
 }
 
-function quay(w:Workshop,g:T.Group,parts:PlazaParts) {
-  const green=parkPlants(w,g)
+function quay(w:Workshop,g:T.Group,parts:PlazaParts,changed:()=>void) {
+  const green=parkPlants(w,g),garden=gardenPlants(w,g,490)
   for(const [x,z,h] of [[-5.6,8.5,4.8],[5.75,9.22,5.05],[-4.63,-5.4,3.87],[4.78,-5.8,3.82],
-    [-9.0,-11,4.39],[9.55,-11.2,3.6],[-17.7,11.8,4.24],[16,10.8,4.72]]) green.tree(x,0,z,h)
+    [-9.0,-11,4.39],[9.55,-11.2,3.6],[-17.7,11.8,4.24],[16,10.8,4.72]]){
+    if(z>0){
+      garden.add('botanical/evergreen',x,-.077,z,h)
+      garden.add('botanical/boxwood',x,-.065,z+.85,.79)
+      garden.add('botanical/boxwood',x+Math.sign(x)*.72,-.065,z+.52,.56)
+    }else green.tree(x,0,z,h)
+  }
   for(let i=0;i<52;i++) {
     const a=i*Math.PI*2/52,x=26.55*Math.sin(a),z=22.2*Math.cos(a)-1
     if(Math.abs(x)<4&&z>14)continue
@@ -117,15 +124,20 @@ function quay(w:Workshop,g:T.Group,parts:PlazaParts) {
     w.put(g,w.disc,w.grass,'#819963',[x,y+.02,z],[r*2.01,.09,r*1.55])
     for(let i=0;i<9;i++){
       const a=i*Math.PI*2/9
-      green.cypress(x+Math.sin(a)*r*.85,y+.06,z+Math.cos(a)*r*.56,1.05+w.rng()*.66)
+      const u=x+Math.sin(a)*r*.85,v=z+Math.cos(a)*r*.56,h=1.05+w.rng()*.66
+      if(i===0)garden.add('botanical/spirea',u,y+.06,v,.83)
+      else if(i===1||i===8)garden.add('botanical/abelia',u,y+.06,v,h*.73)
+      else green.cypress(u,y+.06,v,h)
     }
+    garden.add('botanical/pieris',x,y+.06,z,1.93)
   }
+  garden.finish(changed)
 }
 
-export function buildPetopiaCity(w:Workshop,parent:T.Group) {
+export function buildPetopiaCity(w:Workshop,parent:T.Group,changed:()=>void) {
   const g=w.group('奇趣城市岛 · Petopia City Island',parent),parts=plazaParts(w)
   const water=cityWater(w)
-  ground(w,g);cityFountain(w,g,parts,water.flow);buildCityArchitecture(w,g,parts);quay(w,g,parts);terracedFalls(w,g,water.flow)
+  ground(w,g);cityFountain(w,g,parts,water.flow);buildCityArchitecture(w,g,parts);quay(w,g,parts,changed);terracedFalls(w,g,water.flow)
   const ride=cityLightRail(w,w.group('City elevated railway',g),parts)
   ride(0)
   let arrival:number|undefined

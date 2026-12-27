@@ -3,7 +3,7 @@ import { access, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { checkBridges, clickWorld } from './camera-browser-checks.mjs'
 import { buildServer } from '../server/index.mjs'
 import { checkBoot } from './boot-browser-checks.mjs'
 import { observeGardenPlayer, checkMemorialActions } from './player-browser-checks.mjs'
@@ -12,12 +12,6 @@ const screenshotDir = process.env.PETOPIA_SCREENSHOTS
 const browserOptions = process.env.PETOPIA_BROWSER
   ? { executablePath: process.env.PETOPIA_BROWSER }
   : { channel: 'chrome' }
-const poses = {
-  gate: { eye: [.2,2.05,34.45], target: [0,3.36,23] },
-  public: { eye: [0,55,67], target: [0,0,5] },
-  cemetery: { eye: [5.3,2.22,9.8], target: [11.3,3.84,-12.8] },
-  lawn: { eye: [.05,16.8,6.8], target: [0,0,-8] },
-}
 const companion = { name: '棉花', tribute: '一起听过雨。' }
 
 async function screenshot(page, name) {
@@ -38,23 +32,6 @@ function observeErrors(page, errors, { fallback = false } = {}) {
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
-}
-
-// Project a point on visible geometry. The pointer must reach the canvas and trigger
-// the application's raycaster. Reduced motion gives the camera a deterministic pose.
-async function clickWorld(page, stage, point) {
-  const bounds = await page.locator('#world').boundingBox()
-  assert(bounds?.width && bounds.height, 'Expected a visible 3D canvas')
-  const camera = new PerspectiveCamera(46, bounds.width / bounds.height, 0.1, 580)
-  camera.position.set(...poses[stage].eye)
-  camera.lookAt(...poses[stage].target)
-  camera.updateMatrixWorld()
-  const projected = new Vector3(...point).project(camera)
-  const x = bounds.x + (projected.x + 1) * bounds.width / 2
-  const y = bounds.y + (1 - projected.y) * bounds.height / 2
-  const target = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [x, y])
-  assert.equal(target, 'world', 'Expected the 3D object to be visible and free of UI occlusion')
-  await page.mouse.click(x, y)
 }
 
 async function renderingBaseline(page) {
@@ -179,13 +156,7 @@ async function runDesktop(browser, base, errors) {
     assert(example && empty, 'Expected the sample memorial and an adjacent empty plot')
     console.log('Rendered frame intervals (public square)', JSON.stringify(await renderingBaseline(page)))
     await screenshot(page, 'public')
-    for (const [x,z,destination] of [[-40,0,'moonlake'],[40,0,'city'],[0,-40,'cemetery']]) {
-      await page.waitForFunction(()=>window.gardenHasBridges())
-      await clickWorld(page,'public',[x,.05,z])
-      await page.waitForURL(base+'/#/'+destination)
-      await page.click('.brand[data-cmd=public]')
-      await page.waitForURL(base+'/#/public')
-    }
+    await checkBridges(page, base + '/')
     await page.click('.top-nav [data-cmd=explore]')
     const male=page.waitForResponse(response => response.url().endsWith('/male.glb') && response.ok())
     await page.click('[data-cmd=visitor-male]')
@@ -193,21 +164,21 @@ async function runDesktop(browser, base, errors) {
     await page.click('.top-nav [data-cmd=explore]')
     await page.click('[data-cmd=gate]')
     await page.waitForURL(base + '/#/gate')
-    await clickWorld(page, 'gate', [0,6.42,23.87])
+    await clickWorld(page, [0,6.42,23.87])
     await page.waitForURL(base + '/#/public')
-    await clickWorld(page, 'public', [0,4.98,.3])
+    await clickWorld(page, [0,4.98,.3])
     await page.waitForURL(base + '/#/cemetery')
-    await clickWorld(page, 'cemetery', [3.15, 0.98, 1.42])
+    await clickWorld(page, [3.15, 0.98, 1.42])
     await page.waitForURL(base + '/#/lawn')
     await screenshot(page, 'lawn')
 
-    await clickWorld(page, 'lawn', [example.x, example.y + 1.05, example.z])
+    await clickWorld(page, [example.x, example.y + 1.05, example.z])
     await page.waitForURL(base + '/#/lawn/' + example.id)
     await page.getByRole('heading', { name: example.memorial.name, exact: true }).waitFor()
     await screenshot(page, 'memorial')
     await checkMemorialActions(page)
     await page.getByRole('button', { name: '关闭面板' }).click()
-    await clickWorld(page, 'lawn', [empty.x, empty.y + 0.16, empty.z])
+    await clickWorld(page, [empty.x, empty.y + 0.16, empty.z])
     await page.waitForURL(base + '/#/lawn/' + empty.id)
     await page.click('[data-cmd=begin]')
     await page.fill('input[name=name]', companion.name)

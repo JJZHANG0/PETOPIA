@@ -3,7 +3,8 @@ export { trackInitialAssets } from './initial-assets'
 import { GardenCamera, type CameraCommand } from './camera'
 import { buildEnvironment } from './environment'
 import { buildPlots, releaseTree } from './plots'
-import { skyTexture, skyLight, cloudBanks } from './sky'
+import { gardenSky } from './sky'
+import { contactShade } from './contact-shade'
 import { findLandmark } from './landmarks'
 import { memorialLens } from './memorial-lens'
 import { lawnOrigins } from './places'
@@ -31,31 +32,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const scene = new T.Scene()
   scene.name = 'PETOPIA'
-  const day = skyTexture('day'), dusk = skyTexture('dusk')
-  const daylight=skyLight(false),moonlight=skyLight(true)
-  scene.background = day
-  scene.environment=daylight
-  scene.backgroundIntensity = 1.02
-  scene.environmentIntensity = 0.52
-  scene.fog = new T.FogExp2(0xb5cee7, 0.0063)
-  const sun = new T.DirectionalLight(0xffe4bd, 2.75)
-  sun.position.set(22,25,-17)
-  sun.target.position.set(0, 0, 5)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 38, bottom: -38, near: 0.5, far: 105 })
-  sun.shadow.normalBias = 0.025
-  sun.shadow.bias = -0.00015
-  const fill = new T.HemisphereLight(0xdceaff, 0xad976b, 1.04)
-  const bounce=new T.DirectionalLight(0xffdfbc,.72)
-  bounce.position.set(-14,12,18)
-  scene.add(sun,sun.target,fill,bounce)
+  const sky = gardenSky(renderer,scene)
   const camera = new GardenCamera(canvas)
   const portrait=memorialLens(renderer)
   let hasMemorialFocus=false
   const env = buildEnvironment(scene,()=>{renderer.shadowMap.needsUpdate=true})
-  const clouds = cloudBanks()
-  scene.add(clouds)
   const cast = new T.Raycaster()
   const pointer = new T.Vector2()
   let stage: Stage = 'public', data: Plot[] = [], selected: string | null = null
@@ -67,6 +48,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   const visitors = new T.Group()
   visitors.name = '园区访客'
   scene.add(visitors)
+  const shade=contactShade(visitors)
   let style: VisitorStyle = 'female'
   let party: ReturnType<typeof loadCast> | undefined
   let visitDone: ((ok:boolean)=>void) | undefined
@@ -180,12 +162,14 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       const jump = input.takeJump()
       if (jump || direction.lengthSq()) camera.followVisitor(party.position)
       party.update(dt, direction, jump)
+      shade.update(stage,island)
       if ((stage==='public' || stage==='gate') && direction.lengthSq()) {
         const destination = plazaExit(party.position.x,party.position.z)
         if (destination) handlers.pick({kind:'island',island:destination})
       }
     }
     env.active?.update(motion.matches ? 0 : now / 1000)
+    sky.update(motion.matches ? 0 : dt)
     camera.update(now, dt)
     if(hasMemorialFocus && canvas.clientWidth>=700 && renderer.extensions.has('EXT_color_buffer_float'))
       portrait.draw(scene,camera.camera,camera.camera.position.distanceTo(camera.controls.target))
@@ -218,32 +202,12 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       const keepFollowing = camera.followingVisitor && stage === next && island === activeIsland && !id && !landmarkId
       island=activeIsland
       const changed=env.show(next,island)
-      const night=env.active?.key==='moonlake'
       if(plots){plots.group.visible=env.active?.key===island;plots.group.position.set(...lawnOrigins[island])}
-      clouds.visible=env.active?.key==='cloud-garden'
-      scene.background=night?dusk:day
-      scene.environment=night?moonlight:daylight
-      scene.environmentIntensity=night?.55:.71
-      sun.color.setHex(night?0xffd1a2:0xffe2b7)
-      sun.intensity=night?1.16:3.05
-      const anchor=next==='lawn'?lawnOrigins[island]:[0,0,0]
-      sun.target.position.set(anchor[0],anchor[1],anchor[2]-7)
-      if(night)sun.position.set(anchor[0]+18,anchor[1]+24,anchor[2]-15)
-      else if(env.active?.key==='cloud-garden')sun.position.set(anchor[0]-27,anchor[1]+26,anchor[2]+12)
-      else sun.position.set(anchor[0]+22,anchor[1]+25,anchor[2]-24)
-      bounce.intensity=night?.18:.76
-      renderer.shadowMap.needsUpdate=true
-      fill.color.setHex(night?0xa4a8da:0xe0ecff)
-      fill.groundColor.setHex(night?0x806659:0xa89873)
-      fill.intensity=night?.83:.72
-      const fog=scene.fog as T.FogExp2
-      fog.density=env.active?.key==='public' ? .0023 : .0063
-      fog.color.setHex(night?0xbca7be:0xb3cee6)
-      renderer.toneMappingExposure=night?1.06:1.07
       stage = next
       selected = id
       const plot = data.find(p => p.id === id)
       hasMemorialFocus=next==='lawn' && !!plot?.memorial
+      sky.focus(env.active?.key ?? 'public',next==='lawn'?lawnOrigins[island]:[0,0,0],hasMemorialFocus)
       plots?.select(plot)
       hovered.visible = false
       const landmark=stage==='lawn'||env.active?.key==='public'?undefined:findLandmark(island,landmarkId)
@@ -289,9 +253,8 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       env.dispose()
       if (plots) releaseTree(plots.group)
       releaseTree(hovered)
-      releaseTree(clouds)
-      day.dispose();dusk.dispose();daylight.dispose();moonlight.dispose()
-      sun.shadow.dispose()
+      shade.dispose()
+      sky.dispose()
       renderer.dispose()
     }
   }

@@ -17,6 +17,7 @@ export async function observeGardenPlayer(context) {
         return render.apply(this, arguments)
       }
     })
+    window.projectGardenPoint = point => camera.position.clone().set(...point).project(camera).toArray()
     window.gardenHasBridges = () => {
       const plaza=garden?.getObjectByName('中央广场')
       return plaza?.children.filter(node=>node.userData.plazaIsland).length===3

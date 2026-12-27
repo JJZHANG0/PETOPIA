@@ -11,6 +11,12 @@ type View = { eye: Vector3; target: Vector3 }
 const visitDistanceScale=.77
 const vector = (x: number, y: number, z: number) => new Vector3(x, y, z)
 
+// Retain the authored sight line while orbiting a nearby point on the path.
+// A distant point of interest must not become a long camera boom on rotation.
+function pathView(eye: Vector3, toward: Vector3): View {
+  return { eye, target: eye.clone().add(toward.sub(eye).clampLength(0, 8.5)) }
+}
+
 export class GardenCamera {
   readonly camera = new PerspectiveCamera(46, 1, 0.1, 580)
   readonly controls: OrbitControls
@@ -33,9 +39,7 @@ export class GardenCamera {
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.1
     this.controls.minDistance = 1.65
-    this.controls.maxDistance = 83
-    this.controls.minPolarAngle = 0.08
-    this.controls.maxPolarAngle = Math.PI * 0.55
+    this.controls.screenSpacePanning = false
     this.controls.panSpeed = 0.65
     this.controls.rotateSpeed = 0.62
     this.controls.addEventListener('start', () => { this.flight = undefined })
@@ -48,8 +52,7 @@ export class GardenCamera {
       const target=vector(...this.landmark.target)
       const offset=vector(...this.landmark.eye).sub(target)
       if(this.subject)target.add(this.lastSubject)
-      // Keep wide elevations legible in portrait without cropping the subject's sides.
-      if(this.narrow)offset.multiplyScalar(Math.min(1.8,1/Math.max(.5,this.aspect)))
+      if(this.narrow)offset.multiplyScalar(1.2).clampLength(0,18)
       return {target,eye:target.clone().add(offset)}
     }
     if (this.plot) {
@@ -65,38 +68,64 @@ export class GardenCamera {
       return {target,eye:target.clone().add(offset.multiplyScalar(this.narrow?1.2:1))}
     }
     if(this.stage==='lawn'){
-      const target=vector(0,0,-8).add(origin)
-      const offset=this.narrow?vector(0,.86,.51).normalize().multiplyScalar(Math.max(27,23.2/this.aspect)):vector(.05,16.8,14.8)
+      const target=vector(0,0,-6.8).add(origin)
+      const offset=vector(.05,16.8,10.8)
       return {target,eye:target.clone().add(offset)}
     }
-    if(this.stage==='cemetery')return {target:vector(11.3,3.84,-12.8),eye:vector(5.3,2.22,9.8)}
-    if(this.stage==='moonlake')return {target:vector(.5,2.8,-12),eye:vector(-7.3,4.8,21.8)}
-    if(this.stage==='city')return {target:vector(0,2.63,-1.5),eye:vector(.6,2.78,12.8)}
-    if(this.stage==='gate')return {target:vector(0,3.36,23),eye:vector(.2,2.05,this.narrow?43.5:34.45)}
-    const scale=Math.max(1,1.42/this.aspect)
-    return {target:vector(0,0,5),eye:vector(0,55,62).multiplyScalar(scale).add(vector(0,0,5))}
+    if(this.stage==='cemetery')return pathView(vector(4.70,1.85,12.2),vector(11.3,3.55,-12.8))
+    if(this.stage==='moonlake')return pathView(vector(-7.7,3.1,24.7),vector(.5,2.8,-12))
+    if(this.stage==='city')return pathView(vector(.6,2.38,15.35),vector(0,2.70,-1.5))
+    if(this.stage==='gate')return pathView(vector(.2,2.05,this.narrow?37:35.7),vector(0,3.36,23))
+    return pathView(vector(0,2.24,21.4),vector(0,1.90,9))
+  }
+
+  // OrbitControls applies these same bounds to wheel, pinch, middle-button
+  // dolly, commands and scripted moves. Only the plot grid needs a high view.
+  private limits(center: Vector3) {
+    const controls = this.controls
+    const follow = !!this.visitorFeet
+    const grid = this.stage === 'lawn' && !this.plot && !follow
+    controls.maxDistance = this.gesture ? 3.4 : follow ? 8 : this.plot ? 6.5 : grid ? 20.25 : this.landmark ? 18 : 11.5
+    controls.minPolarAngle = grid ? .46 : this.landmark ? 1.16 : .98
+    controls.maxPolarAngle = grid ? 1.45 : Math.PI * .55
+    controls.enablePan = !follow && !this.subject && !this.gesture
+    controls.cursor.copy(center)
+    controls.maxTargetRadius = controls.enablePan ? (grid ? 7 : this.plot ? 1 : 3.5) : Infinity
+  }
+
+  private frame() {
+    // Cap horizontal coverage on ultrawide displays. Keep the visitor's feet
+    // in the lower part of the entrance view when vertical space is cropped.
+    const wide = Math.max(1, this.aspect / 2.5)
+    const path = this.stage !== 'lawn' && !this.landmark && !this.visitorFeet
+    const shift = path ? Math.min(.45, (wide - 1) * .45) : this.narrow && this.plot && !this.gesture ? .155 : 0
+    if (shift) this.camera.setViewOffset(1, 1, 0, shift, 1, 1)
+    else this.camera.clearViewOffset()
+    this.camera.fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(23)) / wide))
+    // Widen the lens on phones instead of placing the camera behind the next plot.
+    this.camera.zoom = this.gesture ? visitDistanceScale * MathUtils.clamp(this.aspect / .90, .4, 1) : 1
+    this.camera.aspect = this.aspect
+    this.camera.updateProjectionMatrix()
   }
 
   resize(width: number, height: number) {
-    this.aspect = width / Math.max(height, 1)
-    this.camera.aspect = this.aspect
-    this.camera.updateProjectionMatrix()
-    const narrow = this.camera.aspect < 0.9
+    this.aspect = Math.max(width, 1) / Math.max(height, 1)
+    const wasNarrow = this.narrow
+    this.narrow = this.aspect < 0.9
     if (this.gesture){
-      this.narrow=narrow
       this.beforeVisit=undefined
       this.visit(this.gesture)
-    }else if (narrow !== this.narrow) {
-      this.narrow = narrow
-      if (!this.visitorFeet) this.focus(this.stage,this.plot,true,this.island,this.landmark,this.subject)
-    }
+    }else if (wasNarrow !== this.narrow && !this.visitorFeet) {
+      this.focus(this.stage,this.plot,true,this.island,this.landmark,this.subject)
+    }else this.frame()
   }
 
-  private move(to: View, instant = false, duration = 850) {
+  private move(to: View, instant = false, duration = 850, center?: Vector3) {
     // Flush residual orbit damping before taking control of the pose.
     this.controls.enableDamping = false
     this.controls.update()
     this.controls.enableDamping = true
+    if (center) this.limits(center)
     if (instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.flight = undefined
       this.camera.position.copy(to.eye)
@@ -110,34 +139,26 @@ export class GardenCamera {
   focus(stage: Stage, plot?: Plot, instant = false, island: IslandId = this.island, landmark?:Landmark, subject?:Object3D) {
     const restore=this.beforeVisit
     this.beforeVisit=undefined
-    this.camera.zoom=1
     this.gesture=undefined
     this.visitorFeet = undefined
-    this.controls.enablePan = true
-    this.controls.maxDistance = stage==='public' ? Math.max(105,140/this.aspect) : 83
     this.stage = stage
     this.island = island
     this.landmark=landmark
     this.subject=subject
     if(subject)subject.getWorldPosition(this.lastSubject)
     this.plot = plot
-    if (this.narrow && plot) this.camera.setViewOffset(1000,1000,0,155,1000,1000)
-    else this.camera.clearViewOffset()
-    this.camera.aspect = this.aspect
-    this.camera.updateProjectionMatrix()
-    this.move(restore??this.view(), instant)
+    this.frame()
+    const view = this.view()
+    this.move(restore??view, instant, 850, view.target)
   }
 
   visit(name:MemorialAction){
     if(!this.gesture)this.beforeVisit=this.flight?.to??{eye:this.camera.position.clone(),target:this.controls.target.clone()}
     this.gesture=name
-    this.camera.clearViewOffset()
-    // Widen the lens on phones instead of placing the camera behind the next plot.
-    this.camera.zoom=visitDistanceScale*MathUtils.clamp(this.aspect/.90,.4,1)
-    this.camera.aspect=this.aspect
-    this.camera.updateProjectionMatrix()
+    this.frame()
     // Cut to the reverse when wiping so the camera never travels through the stone.
-    this.move(this.view(),true)
+    const view = this.view()
+    this.move(view,true,850,view.target)
   }
 
   get followingVisitor() { return !!this.visitorFeet }
@@ -152,8 +173,8 @@ export class GardenCamera {
     this.subject = undefined
     this.visitorFeet = feet
     this.lastSubject.copy(feet)
-    this.controls.enablePan = false
-    this.move({eye, target}, false, 320)
+    this.frame()
+    this.move({eye, target}, false, 320, target)
   }
 
   command(action: CameraCommand) {
@@ -194,7 +215,13 @@ export class GardenCamera {
       const blend = t * t * (3 - 2 * t)
       this.camera.position.lerpVectors(from.eye, to.eye, blend)
       this.controls.target.lerpVectors(from.target, to.target, blend)
-      if (t >= 1) this.flight = undefined
+      // The current pose can still be outside the destination's orbit. Applying
+      // its constraints mid-flight would snap a lawn view straight to a grave.
+      if (t < 1) {
+        this.camera.lookAt(this.controls.target)
+        return
+      }
+      this.flight = undefined
     }
     const target = this.controls.target
     const x = MathUtils.clamp(target.x, -48, 48), z = MathUtils.clamp(target.z, -63, 46)

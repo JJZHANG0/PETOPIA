@@ -9,6 +9,7 @@ import { glowMap, moonWater } from './moonlake-water'
 import { moonBoat } from './moonlake-boat'
 import { moonWoods } from './moonlake-woods'
 import { moonManor } from './moonlake-manor'
+import { gardenPlants } from './garden-plants'
 
 const tau=2*Math.PI
 
@@ -59,7 +60,7 @@ function ridges(w:Workshop,g:T.Group) {
   }
 }
 
-export function buildMoonlake(w:Workshop,parent:T.Group) {
+export function buildMoonlake(w:Workshop,parent:T.Group,changed:()=>void) {
   const g=w.group('Moonlake · the lantern garden',parent)
   const landscape=w.group('Lake shores and garden path',g)
   banks(w,landscape);ridges(w,landscape)
@@ -132,9 +133,29 @@ export function buildMoonlake(w:Workshop,parent:T.Group) {
   const key=new T.PointLight(0xffc477,20,7,2);key.position.set(closest[0],3.2,closest[2]);g.add(key)
   addHalo(.52,.58,7.28,1.2)
   const rng=randomSequence(2345)
+  const garden=gardenPlants(w,g,513)
+  // The quay, its mooring ring and the rowboat occupy the middle of this bay.
+  // Keep the pads on the water side and the red flowers on the sloping shelf
+  // below the curb. None of the clumps occupy the four courses of paving.
+  for(const [i,a] of [1.19,1.46,1.72,1.95,2.82,4.94].entries()){
+    const [x,,z]=shore(a,-2.34)
+    garden.add(i%2?'botanical/white-lily':'botanical/pink-lily',x,0,z,1.32)
+    for(const sign of [-1,1]){
+      const [u,,v]=shore(a+sign*.052,-2.17+sign*.41)
+      garden.add('botanical/pads',u,0,v,sign>0?.84:1.08)
+    }
+  }
+  for(const a of [1.24,1.54,1.99,2.86,4.97]){
+    for(const [da,h] of [[-.017,.85],[.012,1.21]]){
+      const [x,,z]=shore(a+da,-.32)
+      garden.add('botanical/canna',x,ground(x,z,-.32)-.035,z,h)
+    }
+  }
   for(let i=0;i<70;i++) {
     const a=(i+rng()*.37)/70*tau,[x,,z]=shore(a,3.46)
-    green.shrub(x,ground(x,z,3.46),z,1.0+rng()*.63,i%3!==2)
+    const s=1.0+rng()*.63
+    if(i%7===2||i%7===3)garden.add('barberry',x,ground(x,z,3.46)-.04,z,s*.65)
+    else green.shrub(x,ground(x,z,3.46),z,s,i%3!==2)
   }
   for(const [a,b] of [
     [[-8.75,.54,16.8],[-11.88,.54,11.98]],
@@ -147,11 +168,14 @@ export function buildMoonlake(w:Workshop,parent:T.Group) {
     green.shrub(18.7+4.45*Math.cos(a),.44,-17+3.39*Math.sin(a),.9+rng()*.36,j%3!==1)
   }
   const oak=moonWoods(w,g)
-  const loneTrees:Point[]=[[-13.84,.60,15.48],[-16.4,.66,12.9],[-21.5,.75,9.4],[24.5,.95,-24.1],
-    [22.9,1.1,-10.6],[-7.78,3.61,-38],[10.7,1.95,-35.2]]
-  for(let j=0;j<loneTrees.length;j++){
-    const [x,y,z]=loneTrees[j];oak(x,y,z,j===0?8.15:4.1+rng()*1.7,j<2)
+  const loneTrees:Point[]=[[-16.4,.66,12.9],[-21.5,.75,9.4],[24.5,.95,-24.1],
+    [-7.78,3.61,-38],[10.7,1.95,-35.2]]
+  for(const [j,[x,y,z]] of loneTrees.entries())oak(x,y,z,4.1+rng()*1.7,j===0)
+  for(const [angle,offset,h] of [[2.09,5.36,7.85],[-.045,4.9,6.14]]){
+    const [x,,z]=shore(angle,offset)
+    garden.add('willow',x,ground(x,z,offset)-.094,z,h/6)
   }
+  garden.finish(changed)
   // Keep the manor's southern approach open between its steps and the lakeshore.
   const manorGrounds=(x:number,z:number)=>Math.abs(x+15.6)<8.65 && z>-43.05 && z<-27.7
   for(let j=0;j<112;j++){
