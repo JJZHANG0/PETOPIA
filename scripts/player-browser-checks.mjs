@@ -1,6 +1,14 @@
 // Observe the rendered GLB and camera through Three's devtools protocol, entirely on the test side.
 import assert from 'node:assert/strict'
 
+export function watchCompanionRequests(page) {
+  const requests = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/characters/corgi.glb')) requests.push(request.url())
+  })
+  return requests
+}
+
 export async function observeGardenPlayer(context) {
   await context.addInitScript(() => {
     const devtools = window.__THREE_DEVTOOLS__ = new EventTarget()
@@ -22,6 +30,32 @@ export async function observeGardenPlayer(context) {
       const plaza=garden?.getObjectByName('中央广场')
       return plaza?.children.filter(node=>node.userData.plazaIsland).length===3
     }
+    window.plazaWalks = () => {
+      const stone = garden.getObjectByName('中央广场 · 步道石砖')
+      const borders = ['gate','north','east','west'].map(name => garden.getObjectByName('Plaza inlay / '+name).children[0])
+      return {
+        faces: stone.geometry.attributes.position.count / 3,
+        lit: stone.receiveShadow && !stone.castShadow && stone.material.map.image.width > 0,
+        shared: borders.every(b => b.material.map === borders[0].material.map),
+        clear: borders.every(b => {
+          const x=b.geometry.attributes.position, index=b.geometry.index
+          for (let i=0; i<index.count; i+=3) {
+            const triangle=[0,1,2].map(j=>x.getX(index.getX(i+j)))
+            if (Math.min(...triangle)<1.8 && Math.max(...triangle)>-1.8) return false
+          }
+          return true
+        })
+      }
+    }
+    window.readLocalCast = () => {
+      const visitors = garden.getObjectByName('园区访客')
+      const shades = visitors.children.filter(node => node.visible && node.name === '访客脚下 · 接触阴影')
+      return {
+        players: visitors.getObjectsByProperty('name', 'PlayerVisitor').length,
+        companions: visitors.getObjectsByProperty('name', 'CompanionCorgi').length,
+        shadows: shades.reduce((sum, node) => sum + (node.isInstancedMesh ? node.count : 1), 0)
+      }
+    }
     window.readGardenPlayer = () => {
       if (!garden) return null
       if (!player?.parent) {
@@ -41,6 +75,12 @@ export async function observeGardenPlayer(context) {
       }
     }
   })
+}
+
+export async function checkSoloVisitor(page) {
+  await page.waitForFunction(() => window.readGardenPlayer()?.visible)
+  assert.deepEqual(await page.evaluate(() => window.readLocalCast()), {players:1, companions:0, shadows:1},
+    'The garden should render one local visitor with one contact shadow and no companion')
 }
 
 const snapshot = page => page.evaluate(() => window.readGardenPlayer())
@@ -82,6 +122,7 @@ async function move(page, keys, measureCruisingSpeed = false) {
 
 export async function checkWalkAfterTravel(page) {
   const {last} = await move(page, ['w'])
+  await checkSoloVisitor(page)
   assert(last.screen.every(value=>Math.abs(value) <= 1),
     'Walker outside camera after changing maps: '+page.url()+' '+JSON.stringify(last))
 }

@@ -11,11 +11,11 @@ const clearance = .25
 
 export function spawnFor(stage:Stage, island:IslandId) {
   switch (stage) {
-    case 'public': return {x:-.60, z:14.87}
-    case 'gate': return {x:-.60, z:27.60}
+    case 'public': return {x:0, z:14.87}
+    case 'gate': return {x:0, z:27.60}
     case 'cemetery': return {x:6.65, z:5.8}
     case 'moonlake': return {x:-5.5, z:17.8}
-    case 'city': return {x:-.60, z:8}
+    case 'city': return {x:.34, z:8}
     case 'lawn': {
       const [x,,z] = lawnOrigins[island]
       return {x:x-1.5, z:z-2.8}

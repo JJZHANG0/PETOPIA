@@ -92,7 +92,7 @@ export function buildCloudIsle(w:Workshop,parent:T.Group) {
   const mainWalk:Point[]=[[-4.9,-.095,17],[-5.8,-.065,12.5],[-5.6,-.075,8.0],[-3.5,-.075,4.5],[0,-.075,2.1],[4.5,-.075,2.2],[8.4,-.075,1.1]]
   walk(mainWalk,3.0)
   // Stop the inlay before the approaches meet at the meadow.
-  companionPath(w,road,mainWalk,3,7.2,1)
+  companionPath(w,road,mainWalk,3,7.2)
   const overlook:Point[]=[[.72,-.081,13.65],[3.02,-.078,10.76],[5.48,-.078,8.14],[7.49,-.075,5.04],[8.5,-.072,1.45]]
   walk(overlook,2.70)
   const loggia:Point[]=[[-1.75,-.13,12.56],[1.1,-.13,9.43],[3.55,-.13,6.22],[loggiaEnd[0],-.13,loggiaEnd[1]]]

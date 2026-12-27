@@ -1,14 +1,17 @@
 import { Vector3 } from 'three'
+import { touchControls } from './visitor-touch'
 
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'])
 
 export function visitorInput(canvas: HTMLCanvasElement, enabled: () => boolean, signal: AbortSignal) {
   const held = new Set<string>()
   const direction = new Vector3()
+  const touch = touchControls(canvas, enabled, signal)
   let jump = false
   function clear() {
     held.clear()
     jump = false
+    touch.clear()
   }
 
   document.addEventListener('keydown', event => {
@@ -36,13 +39,14 @@ export function visitorInput(canvas: HTMLCanvasElement, enabled: () => boolean, 
   return {
     clear,
     direction(azimuth: number) {
-      const right = Number(held.has('KeyD')) - Number(held.has('KeyA'))
-      const back = Number(held.has('KeyS')) - Number(held.has('KeyW'))
+      const stick = touch.read()
+      const right = Number(held.has('KeyD')) - Number(held.has('KeyA')) + stick.x
+      const back = Number(held.has('KeyS')) - Number(held.has('KeyW')) + stick.y
       const sin = Math.sin(azimuth), cos = Math.cos(azimuth)
-      return direction.set(right * cos + back * sin, 0, back * cos - right * sin).normalize()
+      return direction.set(right * cos + back * sin, 0, back * cos - right * sin).clampLength(0, 1)
     },
     takeJump() {
-      const pressed = jump
+      const pressed = touch.takeJump() || jump
       jump = false
       return pressed
     }

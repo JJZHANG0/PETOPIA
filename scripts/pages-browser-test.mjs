@@ -5,7 +5,7 @@ import { readFile, realpath } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { observeGardenPlayer, checkPlayerControls, checkWalkAfterTravel } from './player-browser-checks.mjs'
+import { observeGardenPlayer, checkPlayerControls, checkWalkAfterTravel, checkSoloVisitor, watchCompanionRequests } from './player-browser-checks.mjs'
 
 const prefix = '/PETOPIA/'
 const dist = await realpath(process.argv[2] || fileURLToPath(new URL('../dist-pages', import.meta.url)))
@@ -83,8 +83,9 @@ async function firstVisit(page, base) {
   await gardenReady(page)
 }
 
-async function studio(page, base) {
+async function studio(page, base, companions) {
   await page.click('.top-nav [data-cmd=explore]')
+  assert.equal(await page.locator('[data-cmd=presence]').count(),0, 'The static site has no online plaza')
   await page.locator('.studio-link').click()
   await page.waitForURL(base+'characters.html?figure=female')
   await page.locator('[data-clip=Idle]').waitFor()
@@ -112,6 +113,7 @@ async function studio(page, base) {
   await page.locator('[data-clip=Bow][aria-pressed=true]').waitFor()
   assert.equal(await page.locator('#time').inputValue(),'500')
   await page.locator('#rig').check()
+  assert.deepEqual(companions, [], 'The studio should wait for an explicit Crouch preview before loading the dog')
   const dog = page.waitForResponse(r=>r.url()===base+'assets/characters/corgi.glb' && r.ok())
   await page.locator('[data-clip=Crouch]').click()
   await dog
@@ -123,6 +125,7 @@ async function studio(page, base) {
   await page.locator('a.return').click()
   await page.waitForURL(base+'#/public')
   await gardenReady(page)
+  await checkSoloVisitor(page)
 }
 
 async function visitLawns(page, base) {
@@ -198,19 +201,25 @@ try {
   await watch(owner,origin)
   await observeGardenPlayer(owner)
   const page = await owner.newPage()
+  const companions = watchCompanionRequests(page)
   await firstVisit(page,base)
+  await checkSoloVisitor(page)
   await checkPlayerControls(page)
+  assert.deepEqual(companions, [], 'The local visitor should enter, walk and jump without requesting a dog')
   console.log('Passed camera-relative WASD, normalized diagonal speed, follow camera, jumping and panel keyboard focus')
-  await studio(page,base)
+  await studio(page,base,companions)
   console.log('Passed project-site opening, WebGL view, studio entry and return, animations and GLB download')
   await visitLawns(page,base)
   const memorial = await createMemorial(page)
+  assert.deepEqual(companions, [base+'assets/characters/corgi.glb'], 'Only the explicit studio preview should load the dog')
   console.log('Passed all three islands, 25 plots per lawn, local portrait, album, diary and refresh')
   await owner.close()
 
   const guest = await browser.newContext({viewport:{width:390,height:844},isMobile:true,reducedMotion:'reduce'})
   await watch(guest,origin)
+  await observeGardenPlayer(guest)
   const mobile = await guest.newPage()
+  const guestCompanions = watchCompanionRequests(mobile)
   await mobile.goto(memorial)
   await gardenReady(mobile)
   await mobile.locator('[data-cmd=begin]').waitFor()
@@ -218,12 +227,14 @@ try {
   await mobile.click('[data-cmd=memorial]')
   await mobile.click('[data-action=Kneel]')
   await mobile.locator('.garden-ui.visiting').waitFor()
+  await checkSoloVisitor(mobile)
   await mobile.click('[data-cmd=end-visit]')
   await mobile.locator('.side-panel').waitFor()
   await mobile.getByRole('tab',{name:'纪念相册'}).click()
   await mobile.getByRole('button',{name:/查看照片/}).first().click()
   await mobile.locator('.memory-expanded-photo').evaluate(img=>img.decode())
   assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  assert.deepEqual(guestCompanions, [], 'Mobile memorial actions should not request a companion')
   assert.deepEqual([...failures],[])
   console.log('Passed isolated guest data and sample album on mobile. Static Pages acceptance passed.')
 } finally {

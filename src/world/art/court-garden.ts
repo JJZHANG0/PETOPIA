@@ -1,5 +1,6 @@
 import { companionPath } from './companion-path'
 import * as T from 'three'
+import { sitePath } from '../../site-path'
 import { crescentTrees, plazaLayout } from '../plaza-map'
 import { companionFurniture } from './companion-furniture'
 import { gardenPlants } from './garden-plants'
@@ -20,7 +21,37 @@ const paints:Record<string,string>={
   'grooming-salon':'789356 70915a a0ae64 f6a8a2 ffedda f1868a eda951'
 }
 
-export function removeCourtPlants(asset:string,model:T.Group){
+// The four radial walks use 3.85 m slabs on a 1.16 m pitch (courtyard.py).
+// Reuse their actual upper faces so the paving cannot fight a coplanar decal.
+function dressWalks(parent:T.Mesh, pos:T.BufferAttribute | T.InterleavedBufferAttribute, indices:number[]) {
+  const vertices:number[]=[],uv:number[]=[]
+  for (const i of indices) {
+    const x=pos.getX(i),z=pos.getZ(i),northSouth=Math.abs(z)>Math.abs(x)
+    const along=Math.abs(northSouth?z:x), across=northSouth?x:z
+    vertices.push(x,pos.getY(i),z)
+    uv.push(.5+across/4.64,(along-8)/4.64)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.computeVertexNormals()
+  const loader=new T.TextureLoader()
+  const map=loader.load(sitePath('assets/stone/promenade.webp'))
+  const bumpMap=loader.load(sitePath('assets/stone/promenade-height.webp'))
+  for (const texture of [map,bumpMap]) {
+    texture.wrapS=texture.wrapT=T.RepeatWrapping
+    texture.anisotropy=8
+  }
+  map.colorSpace=T.SRGBColorSpace
+  const stone=new T.MeshStandardMaterial({map,bumpMap,bumpScale:.016,roughness:.84})
+  stone.color.multiplyScalar(1.34)
+  const walk=new T.Mesh(geo,stone)
+  walk.name='中央广场 · 步道石砖'
+  walk.receiveShadow=true
+  parent.add(walk)
+}
+
+export function prepareCourtModel(asset:string,model:T.Group){
   if(asset==='petopia-triple-arch'){
     // Gate ornaments are separate meshes, unlike the joined courtyard models.
     const obsolete:T.Mesh[]=[]
@@ -33,11 +64,14 @@ export function removeCourtPlants(asset:string,model:T.Group){
   if(!paints[asset])return
   const palette=paints[asset].split(' ').map(hex=>new T.Color('#'+hex))
   const color=new T.Color()
+  const walks:Array<()=>void>=[]
   model.traverse(node=>{
     if(!(node instanceof T.Mesh))return
     const geo:T.BufferGeometry=node.geometry,index=geo.index,colors=geo.getAttribute('color')
     if(!index||!colors)return
-    const pos=geo.getAttribute('position'),kept:number[]=[]
+    const pos=geo.getAttribute('position'),kept:number[]=[],paving:number[]=[],walk:number[]=[]
+    const slab=(i:number)=>Math.abs(pos.getY(i)-.016)<.001 &&
+      Math.abs(Math.min(Math.abs(pos.getX(i)),Math.abs(pos.getZ(i)))-1.925)<.002
     for(let i=0;i<index.count;i+=3){
       const v=index.getX(i),y=pos.getY(v),z=pos.getZ(v)
       color.fromBufferAttribute(colors,v)
@@ -46,10 +80,23 @@ export function removeCourtPlants(asset:string,model:T.Group){
         asset==='water-garden'?y>.47:
         asset==='plaza-court'?y<.18:z>1.95||asset==='visitor-kiosk'&&z<-1)
       if(planting&&palette.some(p=>Math.max(Math.abs(p.r-color.r),Math.abs(p.g-color.g),Math.abs(p.b-color.b))<.004))continue
-      kept.push(v,index.getX(i+1),index.getX(i+2))
+      const b=index.getX(i+1),c=index.getX(i+2)
+      if(asset==='plaza-court' && slab(v) && slab(b) && slab(c))walk.push(v,b,c)
+      else if(asset==='plaza-court' && Math.max(y,pos.getY(b),pos.getY(c))<.05)paving.push(v,b,c)
+      else kept.push(v,b,c)
     }
-    if(kept.length!==index.count)geo.setIndex(kept)
+    if(paving.length){
+      // The shallow double-sided flags were casting narrow bands onto themselves.
+      // Keep the balustrades in the shadow pass and draw all the stone in colour.
+      geo.setIndex(kept.concat(paving))
+      const count=kept.length
+      node.onBeforeShadow=()=>geo.setDrawRange(0,count)
+      node.onAfterShadow=()=>geo.setDrawRange(0,Infinity)
+    }else if(kept.length!==index.count)geo.setIndex(kept)
+    if (walk.length) walks.push(()=>dressWalks(node,pos,walk))
   })
+  // Add the new meshes only once traversal of the source model is complete.
+  for (const add of walks) add()
 }
 
 // One slot per tree well, starting east of the south gate and proceeding
@@ -191,15 +238,15 @@ export function courtGarden(root:T.Group,changed:()=>void){
     }
   }
 
-  // Local -Z follows the toes. The gate leads in, the bridge walks lead out.
-  for(const [name,yaw,start,end,pattern] of [
-    ['gate',0,30,7.6,1],['north',0,-8,-33,0],
-    ['west',Math.PI/2,-8,-33,1],['east',-Math.PI/2,-8,-33,1]
+  // The two inlaid borders follow each radial walk.
+  for(const [name,yaw,start,end] of [
+    ['gate',0,30,7.6],['north',0,-8,-33],
+    ['west',Math.PI/2,-8,-33],['east',-Math.PI/2,-8,-33]
   ] as const){
-    const walk=w.group('Plaza tracks / '+name,w.root)
+    const walk=w.group('Plaza inlay / '+name,w.root)
     walk.rotation.y=yaw
     const y=.016 // top face of the radial flags
-    companionPath(w,walk,[[0,y,start],[0,y,(start+end)/2],[0,y,end]],4.6,0,pattern)
+    companionPath(w,walk,[[0,y,start],[0,y,(start+end)/2],[0,y,end]],4.6,0)
   }
   w.finish()
   garden.finish(changed)

@@ -3,6 +3,7 @@ import { isStaticDemo } from './api'
 import { mountBag } from './bag'
 import { islandAtlas, islandIntroduction } from './island-guide'
 import { mountMemoryPanel } from './memory-panel'
+import type { PresenceStatus } from './world/plaza-presence'
 import type { MemorialAction } from './world/art/visitor-care'
 import { islandStages } from './world/places'
 import { landmarksFor } from './world/landmarks'
@@ -16,6 +17,7 @@ export interface UIState {
   island:IslandId
   cemeteries:CemeterySummary[]
   visitor:'male'|'female'
+  presence:PresenceStatus
   world: WorldData | null
   selectedId: string | null
   landmarkId?: string | null
@@ -27,6 +29,7 @@ export interface UIState {
 }
 export interface UIActions {
   landmark(id:string):void
+  togglePresence():void
   visitor(style:'male'|'female'):void
   navigate(stage: Stage): void
   selectPlot(id: string | null): void
@@ -54,7 +57,7 @@ function guide(webgl: boolean) {
     <dl class="guide-list">
       <div><dt>${icon('bag')} 背包</dt><dd>按 B 打开或关闭背包，也可以点击顶部的「背包」。</dd></div>
       <div><dt>${icon('map')} 园区导航</dt><dd>点选入口进入广场，点金环喷泉前往云端花园。「园区漫游」可选择三座主题岛。</dd></div>
-      ${webgl ? `<div><dt>${icon('compass')} 角色移动</dt><dd>W 向前、S 向后，A 和 D 分别向左、向右。按空格跳跃，行走中也可以跳。拖动视角可改变前进方向。关闭面板或离开景点后可继续漫游。</dd></div>` : ''}
+      ${webgl ? `<div><dt>${icon('compass')} 角色移动</dt><dd>W 向前、S 向后，A 和 D 分别向左、向右。按空格跳跃，行走中也可以跳。触屏用左下摇杆控制方向和步速，右下按钮跳跃。拖动画面可转向。关闭面板或离开景点后可继续漫游。</dd></div>` : ''}
       <div><dt>${icon('mouse')} 视角控制</dt><dd>拖动旋转，滚轮缩放，右键拖动平移。触屏上可用双指缩放和平移。</dd></div>
       <div><dt>${icon('grid')} 墓位名录</dt><dd>名录列出每个墓位的位置和状态。使用 Tab 切换、Enter 选择，Esc 关闭面板。</dd></div>
     </dl>${webgl ? `<div class="guide-camera">${button('rotateLeft', '向左旋转', 'left', 'outline-icon')}${button('rotateRight', '向右旋转', 'right', 'outline-icon')}<button data-cmd="reset" class="secondary-btn">${icon('compass')} 复位视角</button></div>` : ''}`
@@ -249,7 +252,11 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
     const crumbs:Stage[]=stage==='public'?['public']:stage==='gate'?['gate']:stage==='lawn'?['public',islandStages[state.island],'lawn']:['public',stage]
     setMarkup(get('.breadcrumbs'), `${icon('pin')}${crumbs.map((s,i) => (i ? icon('chevron') : '') + (s === stage ? `<span aria-current="location">${labels[s]}</span>` : `<button data-cmd="${s}">${labels[s]}</button>`)).join('')}`)
     const walkHint = canWalk() ? '<kbd>WASD</kbd> 移动 <kbd>空格</kbd> 跳跃 <i></i>' : ''
-    setMarkup(get('.world-mode'), state.webgl ? `<span class="controls-hint">${walkHint}<kbd>B</kbd> 背包 <i></i> ${icon('mouse')} 拖动旋转 <i></i> 滚轮缩放</span><span class="render-status"><i></i>实时 3D</span>` : '<span>当前使用名录浏览</span>')
+    const sharing=state.presence!=='off' && stage==='public'
+    const mode=typeof state.presence==='number'
+      ? state.presence ? '附近 '+state.presence+' 人' : '同屏中 · 附近暂无其他访客'
+      : state.presence==='retrying'?'同屏重连中':'正在连接广场'
+    setMarkup(get('.world-mode'), state.webgl ? `<span class="controls-hint">${walkHint}<kbd>B</kbd> 背包 <i></i> ${icon('mouse')} 拖动旋转 <i></i> 滚轮缩放</span><span class="render-status" role="status" data-sharing="${sharing}"><i></i>${sharing?mode:'实时 3D'}</span>` : '<span>当前使用名录浏览</span>')
     get('.camera-tools').hidden = !state.webgl
     for (const nav of host.querySelectorAll('.nav-item[data-cmd]')) {
       const selected = nav.getAttribute('data-cmd') === (panel === 'directory' ? 'directory' : 'explore')
@@ -269,6 +276,10 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
     } else if(panel==='explore'){
       eyebrow='Garden atlas';panelTitle='园区漫游'
       body=islandAtlas(state.cemeteries,data,state.visitor)
+      if (!isStaticDemo && state.webgl && stage==='public') body+=`<div class="plaza-sharing">
+        <div><strong>广场同屏</strong><p id="sharing-info">附近访客可看到你的角色和动作。离开广场后自动退出。</p></div>
+        <button type="button" class="secondary-btn" data-cmd="presence" aria-describedby="sharing-info">${sharing?'退出同屏':'加入同屏'}</button>
+      </div>`
     } else if(panel==='introduction'){
       const info=state.cemeteries.find(c=>c.id===state.island)
       eyebrow=titles[stage];panelTitle=escapeHtml(info?.name || data?.cemetery.name || labels[stage])
@@ -353,6 +364,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
         resetForm()
         show(cmd)
         break
+      case 'presence': show(null);actions.togglePresence();break
       case 'visitor-male': case 'visitor-female': actions.visitor(cmd==='visitor-male'?'male':'female');show(null);break
       case 'close': close(); break
       case 'retry': actions.retry(); break

@@ -39,7 +39,7 @@
 
 | 资源 | 制作与使用 |
 | --- | --- |
-| `public/assets/characters/female.glb`、`male.glb`、`corgi.glb` | 公共广场的独立三维角色与随宠。源模型生成与导出见 `scripts/art/export-characters.mjs` 及 `src/world/art/character-authoring.ts`；运行时在 `cast.ts` 加载 GLB 与动画。 |
+| `public/assets/characters/female.glb`、`male.glb`、`corgi.glb` | 两款访客在园区按需加载。柯基仅用于造型室的蹲下互动。角色来源和导出见 `art/models/visitors/README.md`，运行时模板与动画见 `src/world/art/visitor-models.ts`。 |
 | `public/assets/plaza/paving-roundel.webp` | 取自 `2.1.2展示墓园入口.png` 的「地面标识」局部，校正插画中的透视椭圆，用作圆形石质镶嵌的正面颜色。实体外圈、分缝和厚度在场景中生成。 |
 | `public/assets/stone/promenade.webp`、`promenade-height.webp` | 广场及花园铺石的平铺颜色与凹凸图。制作脚本为 `scripts/art/bake-limestone.py`。 |
 | `public/assets/sky/day.webp`、`dusk.webp` | 日间及暮色环境纹理，提供天空背景和材质反射。制作脚本为 `scripts/art/bake-sky.py`。 |

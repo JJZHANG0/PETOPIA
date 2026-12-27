@@ -1,0 +1,66 @@
+/* A transparent layer keeps the space between the two thumbs available for orbiting. */
+.visitor-touch, .visitor-touch:not([hidden]) + #ui {
+  --stick-size:clamp(98px,28vmin,116px);
+  --stick-left:calc(env(safe-area-inset-left) + clamp(16px,5vw,54px));
+}
+.visitor-touch {
+  position:absolute; inset:auto 0 var(--footer-h); pointer-events:none;
+  display:flex; align-items:center; justify-content:space-between;
+  height:var(--stick-size); margin-bottom:clamp(16px,4vmin,38px);
+  padding-left:var(--stick-left);
+  padding-right:calc(env(safe-area-inset-right) + clamp(22px,7vw,66px));
+}
+.visitor-touch > * {
+  touch-action:none; pointer-events:auto; user-select:none; -webkit-user-select:none;
+  -webkit-touch-callout:none; display:grid; place-items:center;
+  color:#fff8df; border:1px solid #ffe9bcdb; border-radius:50%;
+  background:#49311e9e; box-shadow:0 2px 9px #35200f36, inset 0 0 0 3px #40250c20;
+}
+.visitor-touch svg { pointer-events:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2.4 }
+.touch-stick { position:relative; height:100%; aspect-ratio:1 }
+.touch-stick svg { width:100%; height:100% }
+.touch-stick span {
+  position:absolute; width:40%; aspect-ratio:1; pointer-events:none; border-radius:50%;
+  background:linear-gradient(#fff8e8,#edd2a0); border:1px solid #fff1cb;
+  box-shadow:0 2px 5px #422b1780, inset 0 0 0 2px #c38f5559;
+  transition:transform .12s ease-out;
+}
+.touch-stick[data-held] span { transition:none }
+.touch-jump {
+  width:clamp(62px,17vmin,74px); aspect-ratio:1; align-content:center; gap:1px;
+  background:#5d3b20db; font-size:13px; font-weight:600; line-height:1.2;
+  transition:background-color .1s, box-shadow .1s;
+}
+.touch-jump svg { width:24px; height:24px; stroke-width:2 }
+.visitor-touch [data-held] { background:#69431fe6; box-shadow:0 0 0 3px #ffe6a74d, inset 0 0 0 2px #ffcf7f75 }
+body:has(dialog[open]) .visitor-touch { display:none }
+
+/* Only reposition the existing HUD when there is an active touch pad. */
+.visitor-touch:not([hidden]) + #ui .camera-tools {
+  bottom:auto; top:calc(var(--header-h) + 14px); right:calc(env(safe-area-inset-right) + var(--gutter));
+}
+.visitor-touch:not([hidden]) + #ui .destination {
+  bottom:calc(var(--footer-h) + 16px); left:calc(var(--stick-left) + var(--stick-size) + 14px);
+}
+.visitor-touch:not([hidden]) + #ui .destination-card { min-width:0; min-height:52px; gap:8px; padding:5px 10px 5px 5px }
+.visitor-touch:not([hidden]) + #ui .destination-thumb { width:44px; height:44px }
+.visitor-touch:not([hidden]) + #ui .destination-copy { min-width:0 }
+.visitor-touch:not([hidden]) + #ui .destination-copy strong { margin:0; font-size:17px }
+.visitor-touch:not([hidden]) + #ui .destination-kicker { display:none }
+.visitor-touch:not([hidden]) + #ui .island-intro { min-height:44px; white-space:nowrap; padding-inline:9px }
+@media (max-width:620px) and (orientation:portrait) {
+  .visitor-touch { margin-bottom:80px }
+  .visitor-touch:not([hidden]) + #ui .destination {
+    bottom:calc(var(--footer-h) + 10px); left:50%; transform:translateX(-50%);
+    display:flex; gap:8px; align-items:center; white-space:nowrap;
+  }
+  .visitor-touch:not([hidden]) + #ui .island-intro { position:static }
+}
+@media (max-width:720px) and (orientation:landscape) {
+  .visitor-touch:not([hidden]) + #ui .destination-card { padding:5px 10px }
+  .visitor-touch:not([hidden]) + #ui .destination-thumb { display:none }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .visitor-touch:not([hidden]) + #ui :is(.camera-tools,.zoom-pair) { display:flex; align-items:center }
+  .visitor-touch:not([hidden]) + #ui .zoom-pair button+button::before { inset:10px auto 10px 0; width:1px; height:auto }
+}

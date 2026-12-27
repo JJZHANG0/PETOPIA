@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { observeGardenPlayer, checkSoloVisitor, watchCompanionRequests } from './player-browser-checks.mjs'
 
 // Hold real production requests, then release the original responses. This also
 // disables the browser cache for each isolated page during these cold starts.
@@ -41,8 +42,10 @@ async function entered(page) {
 
 async function desktop(browser, base, capture, errors) {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'no-preference'})
+  await observeGardenPlayer(page)
+  const companions = watchCompanionRequests(page)
   const releaseApp = await hold(page, '**/*.js')
-  const releaseDog = await hold(page, '**/characters/corgi.glb')
+  const releaseVisitor = await hold(page, '**/characters/female.glb')
   page.on('pageerror', error => errors.push(error.message))
   try {
     await page.goto(base, {waitUntil: 'commit'})
@@ -57,15 +60,20 @@ async function desktop(browser, base, capture, errors) {
     assert(animated, 'The map should animate while the application bundle is pending')
     assert.match(await page.locator('.boot-city img').evaluate(img => img.currentSrc), /\/city-live\.webp$/)
     await capture(page, 'boot-desktop')
-    const dogRequested = page.waitForRequest('**/characters/corgi.glb')
+    const visitorRequested = page.waitForRequest('**/characters/female.glb')
     releaseApp()
-    await dogRequested
+    await visitorRequested
     // Exceed a short cinematic transition while the actual foreground asset is pending.
     await page.waitForTimeout(2400)
     assert((await checkScreen(page)) >= initial, 'Reported progress should advance monotonically')
-    releaseDog()
+    releaseVisitor()
     await entered(page)
     await page.locator('.garden-ui[data-webgl=true]').waitFor()
+    await checkSoloVisitor(page)
+    assert.deepEqual(await page.evaluate(()=>window.plazaWalks()), {faces:200,lit:true,shared:true,clear:true},
+      'All four 25-slab walks receive shadows, with trim confined to the edges')
+    assert(Math.abs(await page.evaluate(()=>window.readGardenPlayer().screen[0]))<.01, 'Center the arriving visitor')
+    assert.deepEqual(companions, [], 'Cold entry should not request a companion')
     // Observe all additions, including a short-lived replay during navigation.
     await page.evaluate(() => {
       window.bootReplayed = false
@@ -79,11 +87,13 @@ async function desktop(browser, base, capture, errors) {
     await page.waitForURL(base + '/#/cemetery')
     await page.locator('.destination-card[data-cmd=lawn]').click()
     await page.waitForURL(base + '/#/lawn')
+    await checkSoloVisitor(page)
+    assert.deepEqual(companions, [], 'Travelling to a lawn should not request a companion')
     assert.equal(await page.evaluate(() => window.bootReplayed), false)
     console.log('Passed first HTML paint, blocking foreground GLB, and in-app navigation without a second opening')
   } finally {
     releaseApp()
-    releaseDog()
+    releaseVisitor()
     await page.close()
   }
 }
@@ -93,6 +103,7 @@ async function mobile(browser, base, capture, errors) {
     viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
     reducedMotion: 'reduce'
   })
+  await observeGardenPlayer(page)
   const worldUrl = '**/api/world?cemetery=moonlake'
   const releaseWorld = await hold(page, worldUrl)
   page.on('pageerror', error => errors.push(error.message))
@@ -119,7 +130,11 @@ async function mobile(browser, base, capture, errors) {
     await page.locator('[data-cmd=leave-landmark]').waitFor()
     assert.equal(page.url(), deepLink)
     assert.deepEqual(requestedCharacters, [], 'An island deep link should only load its own scene')
-    console.log('Passed phone opening, reduced motion, delayed island data and direct entry to a landmark')
+    await page.locator('[data-cmd=leave-landmark]').tap()
+    await checkSoloVisitor(page)
+    assert.deepEqual(requestedCharacters, [base + '/assets/characters/female.glb'],
+      'Returning to free movement on mobile should load only the visitor')
+    console.log('Passed phone opening, reduced motion, delayed island data and solo return from a landmark')
   } finally {
     releaseWorld()
     await page.close()

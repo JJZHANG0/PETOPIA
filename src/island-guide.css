@@ -69,3 +69,9 @@
   .garden-ui:is([data-panel="explore"],[data-panel="introduction"]) .side-panel { width:min(445px,57vw); padding-top:8px }
 }
 .visitor-switch .studio-link { display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px }
+
+.plaza-sharing { display:flex; align-items:center; gap:14px; justify-content:space-between; margin-top:8px; border-top:1px solid var(--line); padding-top:13px }
+.plaza-sharing strong { color:var(--forest); font:600 15px/1.4 var(--serif) }
+.plaza-sharing p { margin:3px 0 0; color:var(--subtle); font-size:12px; line-height:1.55 }
+.plaza-sharing button { flex:none; min-height:44px; white-space:nowrap }
+.world-mode .render-status[data-sharing=true] { display:flex; white-space:nowrap }

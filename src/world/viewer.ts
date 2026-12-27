@@ -11,6 +11,7 @@ import { lawnOrigins } from './places'
 import type { MemorialAction } from './art/visitor-care'
 import { loadCast, type VisitorStyle } from './art/cast'
 import { plazaExit } from './plaza-map'
+import { joinPlaza, type PresenceStatus } from './plaza-presence'
 import { visitorInput } from './visitor-input'
 import type { IslandId, Plot, Stage } from '../types'
 
@@ -18,6 +19,7 @@ type Pick = { kind:'island'; island:IslandId } | { kind: 'entrance' | 'plaza' | 
 interface Handlers {
   pick(hit: Pick): void
   fail(): void
+  presence(state:PresenceStatus): void
   canWalk(): boolean
 }
 
@@ -51,6 +53,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   const shade=contactShade(visitors)
   let style: VisitorStyle = 'female'
   let party: ReturnType<typeof loadCast> | undefined
+  let plaza:ReturnType<typeof joinPlaza>|undefined
+  function leavePlaza() {
+    plaza?.dispose()
+    plaza=undefined
+  }
   let visitDone: ((ok:boolean)=>void) | undefined
   function endVisit(ok=true) {
     if(!visitDone)return
@@ -147,6 +154,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     event.preventDefault()
     renderer.setAnimationLoop(null)
     endVisit(false)
+    leavePlaza()
     handlers.fail()
   }, listen)
 
@@ -168,6 +176,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
         if (destination) handlers.pick({kind:'island',island:destination})
       }
     }
+    plaza?.update(dt,motion.matches)
     env.active?.update(motion.matches ? 0 : now / 1000)
     sky.update(motion.matches ? 0 : dt)
     camera.update(now, dt)
@@ -203,6 +212,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       island=activeIsland
       const changed=env.show(next,island)
       if(plots){plots.group.visible=env.active?.key===island;plots.group.position.set(...lawnOrigins[island])}
+      if (next!=='public' || id || landmarkId) leavePlaza()
       stage = next
       selected = id
       const plot = data.find(p => p.id === id)
@@ -237,6 +247,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       party.visit(name,origin,endVisit)
     },
     endVisit,
+    togglePresence() {
+      if (import.meta.env.VITE_STATIC_DEMO==='true' || stage!=='public' || !visitors.visible || !party) return
+      if (plaza) leavePlaza()
+      else plaza=joinPlaza(scene,party,()=>{renderer.shadowMap.needsUpdate=true},handlers.presence)
+    },
     visitor(nextStyle:VisitorStyle){
       style=nextStyle
       party?.style(style)
@@ -246,6 +261,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       renderer.setAnimationLoop(null)
       endVisit()
       listeners.abort()
+      leavePlaza()
       party?.dispose()
       size.disconnect()
       portrait.dispose()

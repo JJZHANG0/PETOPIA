@@ -1,4 +1,4 @@
-import { courtGarden,removeCourtPlants } from './art/court-garden'
+import { courtGarden,prepareCourtModel } from './art/court-garden'
 import * as T from 'three'
 import { Workshop } from './art/workshop'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -51,6 +51,7 @@ function instanceGate(model:T.Group) {
       m.removeFromParent()
     })
     batch.name=first.name
+    batch.castShadow=batch.receiveShadow=true
     batch.computeBoundingSphere()
     model.add(batch)
   }
@@ -88,11 +89,11 @@ function publicCourt(scene:T.Scene, shadowChanged:()=>void):Area {
     const url = asset==='petopia-triple-arch' ? gateUrl : sitePath('assets/central-plaza/'+asset+'.glb')
     return loader.loadAsync(url).then(({scene:model}) => {
       if (closed) { releaseTree(model); return }
-      removeCourtPlants(asset,model)
-      if (asset==='petopia-triple-arch') instanceGate(model)
       model.traverse(node => {
         if (node instanceof T.Mesh) node.receiveShadow=node.castShadow=true
       })
+      prepareCourtModel(asset,model)
+      if (asset==='petopia-triple-arch') instanceGate(model)
       if (placements.length>1 && !placements[0].island) {
         // Instances share each primitive and its material across the entire tree line.
         model.updateMatrixWorld(true)

@@ -387,15 +387,16 @@ async function plazaIsland(g) {
     flowers(g,s*1.16,.157,.54,.174,12,rng,leaf)
     for(let i=0;i<4;i++)tile(g,s*.42,.121-i*.043,1.17+i*.064,.42,.041,.101,ink.chalk)
   }
-  // The plaza visitors are the same skinned assets used in the game.
-  for(const [name,x,z,scale] of [['female',-.26,.99,.30],['corgi',.10,1.02,.40]]) {
-    const gltf=await loader.loadAsync('/assets/characters/'+name+'.glb')
-    const figure=gltf.scene;figure.position.set(x,.146,z);figure.rotation.y=-.38;figure.scale.setScalar(scale);g.add(figure)
-    figure.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
-    const mixer=new T.AnimationMixer(figure)
-    mixer.clipAction(gltf.animations.find(c=>c.name==='Walk')).play()
-    mixer.update(.17)
-  }
+  // Keep the visitor just left of the fountain's PETOPIA plaque.
+  const {scene:figure,animations}=await loader.loadAsync('/assets/characters/female.glb')
+  figure.position.set(-.46,.146,.99)
+  figure.rotation.y=-.38
+  figure.scale.setScalar(.30)
+  g.add(figure)
+  figure.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
+  const mixer=new T.AnimationMixer(figure)
+  mixer.clipAction(animations.find(c=>c.name==='Walk')).play()
+  mixer.update(.17)
 }
 export const atlasSize={width:1320,height:880}
 export async function buildBootAtlas(canvas){

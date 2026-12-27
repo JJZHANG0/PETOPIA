@@ -1,10 +1,12 @@
 import { createServer } from 'node:http'
-import { createReadStream, mkdirSync } from 'node:fs'
-import { realpath, stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { open, realpath } from 'node:fs/promises'
 import { dirname, extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { pipeline } from 'node:stream/promises'
 import { ApiError, openStore } from './store.mjs'
+import { createPresence } from './presence.mjs'
 import { encodePortrait, InvalidPortrait, maxBase64Bytes } from './portrait.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -134,7 +136,7 @@ function memoryChange(store,id,visitor,action,body,key) {
   }
 }
 
-async function api(req, res, url, store) {
+async function api(req, res, url, store, presence) {
   const path = url.pathname
   if (req.method === 'GET' && path === '/api/cemeteries') return reply(res,200,{cemeteries:store.cemeteries()})
   if (req.method === 'GET' && path === '/api/world') return reply(res,200,store.world(url.searchParams.get('cemetery') ?? undefined))
@@ -174,7 +176,8 @@ async function api(req, res, url, store) {
   }
   const actionRoute = /^\/api\/pets\/([^/]+)\/memories\/(visibility|album|diary|request|decision)$/.exec(path)
   const claim = /^\/api\/plots\/([^/]+)\/claim$/.exec(path)
-  if (path !== '/api/pets' && !claim && !actionRoute) {
+  const plaza = path === '/api/presence'
+  if (path !== '/api/pets' && !claim && !actionRoute && !plaza) {
     throw new ApiError(404, 'NOT_FOUND', '未找到此资源。')
   }
   if (req.method !== 'POST') {
@@ -183,6 +186,10 @@ async function api(req, res, url, store) {
   }
   validateWrite(req)
   if (!owner) throw new ApiError(401, 'SESSION_REQUIRED', '请刷新页面以连接本机访客身份。')
+  if (plaza) {
+    const body = await readBody(req, 512)
+    return reply(res, 200, presence.update(owner, body))
+  }
   if(actionRoute) {
     const [,id,action] = actionRoute
     if(action !== 'request') store.requireMemoryOwner(id,owner)
@@ -200,6 +207,24 @@ async function api(req, res, url, store) {
   const portrait = Object.hasOwn(body,'photo') ? checkedImage(body.photo) : null
   const result = store.createPet(owner, pet, key, portrait)
   return reply(res, result.status, result.pet)
+}
+
+function notModified(headers, tag, modified) {
+  const tags = headers['if-none-match']
+  if (tags !== undefined) {
+    if (tags.trim() === '*') return true
+    // GET and HEAD use weak comparison. Commas inside quoted tags are data.
+    const items = /(?:^|,)[ \t]*(?:W\/)?("[!#-~\x80-\xff]*")[ \t]*(?=,|$)/g
+    for (const [, value] of tags.matchAll(items)) if (value === tag) return true
+    return false
+  }
+  const since = headers['if-modified-since']
+  if (!since) return false
+  // Reject non-HTTP dates and lists that Date.parse might accept as a date.
+  const httpDate = /^(?:\w{3}, \d{2} \w{3} \d{4}|\w+, \d{2}-\w{3}-\d{2}) \d{2}:\d{2}:\d{2} GMT$/
+  const asctime = /^\w{3} \w{3} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/
+  if (asctime.test(since)) return modified <= Date.parse(since + ' GMT')
+  return httpDate.test(since) && modified <= Date.parse(since)
 }
 
 async function staticFile(req, res, pathname, distDir) {
@@ -222,25 +247,43 @@ async function staticFile(req, res, pathname, distDir) {
     source = await realpath(resolve(base, 'index.html'))
   }
   if (!source.startsWith(base + sep)) throw new ApiError(404, 'NOT_FOUND', '未找到此文件。')
-  const info = await stat(source)
-  if (!info.isFile()) throw new ApiError(404, 'NOT_FOUND', '未找到此文件。')
-  res.writeHead(200, {
-    'Content-Type': mediaTypes[extname(source)] || 'application/octet-stream',
-    'Content-Length': info.size, 'Cache-Control': 'no-cache',
-  })
-  if (req.method === 'HEAD') return res.end()
-  await pipeline(createReadStream(source), res)
+  // Stat and stream the same open file, even across an atomic deployment.
+  const file = await open(source, 'r')
+  try {
+    const info = await file.stat({ bigint: true })
+    if (!info.isFile()) throw new ApiError(404, 'NOT_FOUND', '未找到此文件。')
+    // Include identity and change time for replacements preserving size and mtime.
+    // A weak metadata validator avoids rereading large models on every refresh.
+    const version = [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':')
+    const tag = '"' + createHash('sha256').update(version).digest('base64url') + '"'
+    const modified = Math.floor(Math.min(Number(info.mtimeMs), Date.now()) / 1000) * 1000
+    const validators = { 'Cache-Control': 'no-cache', ETag: 'W/' + tag, 'Last-Modified': new Date(modified).toUTCString() }
+    if (notModified(req.headers, tag, modified)) {
+      res.writeHead(304, validators)
+      return res.end()
+    }
+    res.writeHead(200, {
+      ...validators,
+      'Content-Type': mediaTypes[extname(source)] || 'application/octet-stream',
+      'Content-Length': info.size.toString(),
+    })
+    if (req.method === 'HEAD') return res.end()
+    await pipeline(file.createReadStream({ autoClose: false }), res)
+  } finally {
+    await file.close()
+  }
 }
 
 export function buildServer({ dbPath = resolve(root, 'data/petopia.sqlite'), distDir = resolve(root, 'dist') } = {}) {
   if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 })
   const store = openStore(dbPath)
+  const presence = createPresence()
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     try {
       const url = new URL(req.url, 'http://localhost')
       const path = url.pathname
-      if (path === '/api' || path.startsWith('/api/')) await api(req, res, url, store)
+      if (path === '/api' || path.startsWith('/api/')) await api(req, res, url, store, presence)
       else await staticFile(req, res, path, distDir)
     } catch (error) {
       if (res.headersSent || res.destroyed) return
@@ -251,6 +294,7 @@ export function buildServer({ dbPath = resolve(root, 'data/petopia.sqlite'), dis
     }
   })
   server.on('close', store.close)
+  server.on('close', presence.close)
   return server
 }
 

@@ -18,7 +18,7 @@ let lastDraft: { signature: string; key: string } | undefined
 const savedVisitor=(): 'male'|'female' => {
   try{return localStorage.getItem('petopia-visitor')==='male'?'male':'female'}catch{return 'female'}
 }
-const state: UIState = { ...locationFromHash(location.hash), visitor:savedVisitor(), cemeteries:[],world: null, pets: [], webgl: true, busy: true, notice: null, error: null }
+const state: UIState = { ...locationFromHash(location.hash), visitor:savedVisitor(), presence:'off', cemeteries:[],world: null, pets: [], webgl: true, busy: true, notice: null, error: null }
 function enterRoute(route:ReturnType<typeof locationFromHash>) {
   const changed=route.island!==state.island
   Object.assign(state,route)
@@ -43,6 +43,7 @@ function visitLandmark(id:string) {
 const ui = mountUI(host, {
   landmark:visitLandmark,
   navigate(stage) { navigate(stage) },
+  togglePresence(){viewer?.togglePresence()},
   visitor(style){state.visitor=style;try{localStorage.setItem('petopia-visitor',style)}catch{};viewer?.visitor(style);render()},
   selectPlot(id) { navigate('lawn', id) },
   camera(command) {
@@ -141,6 +142,11 @@ async function openScene(initial?: InitialScene) {
     const assemble = () => {
       created = createViewer(canvas, {
         canWalk: ui.canWalk,
+        presence(value) {
+          if (state.presence===value) return
+          state.presence=value
+          render()
+        },
         pick(hit) {
           if (hit.kind === 'plot') navigate('lawn', hit.id)
           else if(hit.kind==='island')navigate(islandStages[hit.island])
