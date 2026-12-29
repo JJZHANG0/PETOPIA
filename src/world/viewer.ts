@@ -12,6 +12,7 @@ import type { MemorialAction } from './art/visitor-care'
 import { loadCast, type VisitorStyle } from './art/cast'
 import { plazaExit } from './plaza-map'
 import { joinPlaza, type PresenceStatus } from './plaza-presence'
+import { freeCamera } from './free-camera'
 import { visitorInput } from './visitor-input'
 import type { IslandId, Plot, Stage } from '../types'
 
@@ -68,8 +69,17 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     camera.focus(stage,data.find(plot=>plot.id===selected),true,island)
     done(ok)
   }
-  const input = visitorInput(canvas, () => visitors.visible && !document.hidden &&
-    !canvas.closest('[inert]') && handlers.canWalk(), listeners.signal)
+  const available=()=>visitors.visible && !visitDone && !document.hidden &&
+    !canvas.closest('[inert]') && handlers.canWalk()
+  const input=visitorInput(canvas,()=>!camera.inspection && available(),listeners.signal)
+  const fly=freeCamera(canvas,camera.camera,available,active=>{
+    input.clear()
+    down=undefined
+    hovered.visible=false
+    camera.controls.enabled=!active
+    camera.inspection=fly.lens
+    if(!active)camera.resize(canvas.clientWidth,canvas.clientHeight)
+  },listeners.signal)
   const hovered = new T.Mesh(new T.RingGeometry(1.20, 1.26, 56), new T.MeshBasicMaterial({ color: 0xffe2a4, transparent: true, opacity: 0.87, depthWrite: false, side: T.DoubleSide }))
   hovered.rotation.x = -Math.PI / 2
   hovered.visible = false
@@ -121,6 +131,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   }
   canvas.addEventListener('pointerdown', event => {
     if (event.isPrimary && event.button === 0 && handlers.canWalk()) canvas.focus({preventScroll:true})
+    if(fly.lens)return
     down = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY, id: event.pointerId } : undefined
     hovered.visible = false
   }, listen)
@@ -131,7 +142,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   }, listen)
   canvas.addEventListener('pointercancel', () => { down = undefined }, listen)
   canvas.addEventListener('pointermove', event => {
-    if (visitDone || event.buttons || event.pointerType !== 'mouse') return
+    if (fly.lens || visitDone || event.buttons || event.pointerType !== 'mouse') return
     const hit = pick(event)
     canvas.style.cursor = hit ? 'pointer' : 'grab'
     hovered.visible = !!hit && hit.kind!=='landmark' && hit.kind!=='island'
@@ -165,7 +176,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     const dt = previousFrame ? Math.min(.1, Math.max(0, (now - previousFrame) / 1000)) : 0
     previousFrame = now
     if (party && visitors.visible) {
-      if (!handlers.canWalk()) input.clear()
+      if (fly.lens || !handlers.canWalk()) input.clear()
       const direction = input.direction(camera.controls.getAzimuthalAngle())
       const jump = input.takeJump()
       if (jump || direction.lengthSq()) camera.followVisitor(party.position)
@@ -179,7 +190,8 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     plaza?.update(dt,motion.matches)
     env.active?.update(motion.matches ? 0 : now / 1000)
     sky.update(motion.matches ? 0 : dt)
-    camera.update(now, dt)
+    if(fly.lens)fly.update(dt)
+    else camera.update(now, dt)
     if(hasMemorialFocus && canvas.clientWidth>=700 && renderer.extensions.has('EXT_color_buffer_float'))
       portrait.draw(scene,camera.camera,camera.camera.position.distanceTo(camera.controls.target))
     else renderer.render(scene,camera.camera)
@@ -208,6 +220,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     },
     focus(next: Stage, id: string | null, instant = false, activeIsland:IslandId = 'cloud-garden', landmarkId?:string|null) {
       endVisit()
+      if(next!==stage || island!==activeIsland || id || landmarkId)fly.stop()
       const keepFollowing = camera.followingVisitor && stage === next && island === activeIsland && !id && !landmarkId
       island=activeIsland
       const changed=env.show(next,island)
@@ -226,7 +239,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
         party ??= loadCast(visitors, style, () => {renderer.shadowMap.needsUpdate = true}, () => data)
         party.stage(stage, island)
       }
-      if (!keepFollowing) {
+      if (!keepFollowing && !fly.lens) {
         input.clear()
         camera.focus(stage,plot,instant||changed,island,landmark,landmark?env.active?.follows?.get(landmark.id):undefined)
       }
@@ -256,10 +269,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       style=nextStyle
       party?.style(style)
     },
-    camera(action: CameraCommand) { camera.command(action) },
+    camera(action: CameraCommand) { if(fly.lens)fly.command(action); else camera.command(action) },
     dispose() {
       renderer.setAnimationLoop(null)
       endVisit()
+      fly.stop()
       listeners.abort()
       leavePlaza()
       party?.dispose()

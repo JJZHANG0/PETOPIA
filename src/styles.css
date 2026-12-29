@@ -83,6 +83,9 @@ button:active:not(:disabled) { filter: brightness(.92) }
 .breadcrumbs > .icon { width: 11px; height: 11px; color: #7b8475 }
 .breadcrumbs > .icon:first-child { width: 15px; height: 15px; margin-right: 2px; color: var(--forest) }
 .breadcrumbs button { min-height: 42px; font-size: inherit }
+.flight-hint { display:none; color:var(--forest); font-size:12px; font-weight:600 }
+#world[data-free-camera] ~ #ui .world-mode { display:none }
+#world[data-free-camera] ~ #ui .flight-hint { display:block }
 .world-mode { gap: 17px; letter-spacing: .03em }
 .controls-hint { gap: 8px; font-size: 11px }
 .controls-hint .icon { width: 14px; height: 14px }

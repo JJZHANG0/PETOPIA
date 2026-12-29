@@ -18,7 +18,9 @@ function pathView(eye: Vector3, toward: Vector3): View {
 }
 
 export class GardenCamera {
-  readonly camera = new PerspectiveCamera(46, 1, 0.1, 580)
+  private readonly orbit = new PerspectiveCamera(46, 1, 0.1, 580)
+  inspection?: PerspectiveCamera
+  get camera(){return this.inspection??this.orbit}
   readonly controls: OrbitControls
   private stage: Stage = 'public'
   private island:IslandId = 'cloud-garden'
@@ -112,6 +114,11 @@ export class GardenCamera {
     this.aspect = Math.max(width, 1) / Math.max(height, 1)
     const wasNarrow = this.narrow
     this.narrow = this.aspect < 0.9
+    if(this.inspection){
+      this.inspection.aspect=this.aspect
+      this.inspection.updateProjectionMatrix()
+      return
+    }
     if (this.gesture){
       this.beforeVisit=undefined
       this.visit(this.gesture)

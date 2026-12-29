@@ -150,7 +150,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
       <span role="status"></span><button data-cmd="end-visit">结束动作</button>
     </div>
     <div class="messages" aria-live="polite"></div>
-    <footer class="world-footer"><nav class="breadcrumbs" aria-label="当前位置"></nav><div class="world-mode"></div></footer>
+    <footer class="world-footer"><nav class="breadcrumbs" aria-label="当前位置"></nav><div class="world-mode"></div><div class="flight-hint" role="status">自由镜头 · WASD 移动 · Q 下降 · E 上升 · Shift 加速 · 拖动转向 · 滚轮缩放 · Shift+F 返回</div></footer>
   </div>`
   const get = (selector: string) => host.querySelector<HTMLElement>(selector)!
   const root = get('.garden-ui')
@@ -251,7 +251,7 @@ export function mountUI(host: HTMLElement, actions: UIActions) {
       ${onIsland?`<button class="island-intro" data-cmd="introduction">${icon('book')} 墓园介绍</button>`:''}`)
     const crumbs:Stage[]=stage==='public'?['public']:stage==='gate'?['gate']:stage==='lawn'?['public',islandStages[state.island],'lawn']:['public',stage]
     setMarkup(get('.breadcrumbs'), `${icon('pin')}${crumbs.map((s,i) => (i ? icon('chevron') : '') + (s === stage ? `<span aria-current="location">${labels[s]}</span>` : `<button data-cmd="${s}">${labels[s]}</button>`)).join('')}`)
-    const walkHint = canWalk() ? '<kbd>WASD</kbd> 移动 <kbd>空格</kbd> 跳跃 <i></i>' : ''
+    const walkHint = canWalk() ? '<kbd>WASD</kbd> 移动 <kbd>空格</kbd> 跳跃 <i></i> <kbd>Shift+F</kbd> 自由镜头 <i></i>' : ''
     const sharing=state.presence!=='off' && stage==='public'
     const mode=typeof state.presence==='number'
       ? state.presence ? '附近 '+state.presence+' 人' : '同屏中 · 附近暂无其他访客'
