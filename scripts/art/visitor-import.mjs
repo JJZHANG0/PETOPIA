@@ -56,7 +56,7 @@ function reduceMaps(material) {
 
 export async function importVisitor(kind, fromOriginal) {
   await simplify.ready
-  const {scene}=await new GLTFLoader().loadAsync(fromOriginal ? '/__source/'+kind+'.glb' : '/assets/characters/'+kind+'.glb')
+  const {scene, animations: existing}=await new GLTFLoader().loadAsync(fromOriginal ? '/__source/'+kind+'.glb' : '/assets/characters/'+kind+'.glb')
   scene.updateMatrixWorld(true)
   const parts=[]
   scene.traverse(m=>{if(m.isMesh && m.material.map)parts.push(m)})
@@ -68,6 +68,8 @@ export async function importVisitor(kind, fromOriginal) {
   if (fromOriginal) reduceMaps(mesh.material)
   const {root,joints}=bindVisitor(geometry,mesh.material,kind)
   const animations=retargetVisitor(characterActions(false),joints,kind)
+  const run = existing.find(clip => clip.name === 'Run')
+  if (!fromOriginal && run) animations[animations.findIndex(clip => clip.name === 'Run')] = run
   const bytes=await new GLTFExporter().parseAsync(root,{binary:true,animations})
   return new Promise((resolve,reject)=>{
     const reader=new FileReader()

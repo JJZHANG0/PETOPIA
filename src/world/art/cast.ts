@@ -3,11 +3,11 @@ import type { IslandId, Plot, Stage } from '../../types'
 import { releaseTree } from '../plots'
 import { canPassMemorials, groundAt, spawnFor } from '../walk-surface'
 import { cleaningCloth, wipeReach, type MemorialAction } from './visitor-care'
-import { animate, gravity, jumpSpeed, removeWalker, visitorModels, type Walker, type VisitorStyle } from './visitor-models'
+import { animate, gravity, jumpSpeed, removeWalker, resetForwardMotion, visitorModels, type Walker, type VisitorStyle } from './visitor-models'
+import { jogSpeed, runReferenceSpeed } from './visitor-pace'
 export type { VisitorStyle } from './visitor-models'
 
 type Actor = Walker & { cloth: ReturnType<typeof cleaningCloth> }
-const jogSpeed = 1.65
 
 function face(actor: Actor, dx: number, dz: number, dt: number) {
   if (Math.hypot(dx, dz) < .00001) return
@@ -92,6 +92,7 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
     if(!visit.action){
       const action=person.actions.get(name)
       if(!action){done(false);return}
+      resetForwardMotion(person)
       person.mixer.stopAllAction()
       const actor=person.model
       actor.position.copy(origin)
@@ -146,8 +147,7 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
       face(person, position.x - x, position.z - z, dt)
       yaw = person.model.rotation.y
       const gait = airborne ? 'Jump' : pace < .02 ? 'Idle' : pace > .88 ? 'Run' : 'Walk'
-      // The baked stride advances .4 model units per walk cycle and .7 per run cycle.
-      const scale = gait === 'Run' ? pace / 1.08 : gait === 'Walk' ? pace * 1.09 / (.4 * 1.08) : 1
+      const scale = gait === 'Run' ? pace / runReferenceSpeed : gait === 'Walk' ? pace * 1.09 / (.4 * 1.08) : 1
       animate(person, gait, scale, dt, motion.matches)
     }
     shadowAge += dt

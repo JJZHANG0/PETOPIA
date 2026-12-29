@@ -1,0 +1,11 @@
+export const jogSpeed = 1.55
+export const runReferenceSpeed = jogSpeed / 1.07
+export const visitorScale = 1.08
+export const matchRunPhase: boolean = true
+export const smoothBodyTransition: boolean = true
+export const smoothForwardMotion: boolean = true
+export const steadyForwardLean: boolean = true
+export const syncLocomotionStops: boolean = true
+export const followTorsoInRun: boolean = true
+export const stabilizeVisibleDepth: boolean = true
+export const softenVisitorLighting: boolean = true
