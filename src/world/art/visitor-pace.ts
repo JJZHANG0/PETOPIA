@@ -1,4 +1,4 @@
-export const jogSpeed = 1.55
+export const jogSpeed = 2
 export const runReferenceSpeed = jogSpeed / 1.07
 export const visitorScale = 1.08
 export const matchRunPhase: boolean = true
