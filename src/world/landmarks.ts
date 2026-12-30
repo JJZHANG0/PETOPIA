@@ -1,3 +1,4 @@
+import { manorSite } from './ground-shapes'
 import { rotunda } from './cloud-architecture-layout'
 import type { IslandId } from '../types'
 import type { Point } from './art/workshop'
@@ -25,7 +26,7 @@ const landmarks:Record<IslandId,readonly Landmark[]>={
     {id:'boat',name:'湖上游船',groups:['Moored clinker-built rowboat'],
       eye:[-3.76,2.22,12.35],target:[.39,.34,7.24]},
     {id:'manor',name:'湖畔庄园',groups:['Illuminated lakeside manor'],
-      eye:[-11.65,8.28,-21.65],target:[-15.6,7.62,-38.5]},
+      eye:[manorSite.x+3.95,8.28,manorSite.z+16.85],target:[manorSite.x,7.62,manorSite.z]},
     {id:'pavilion',name:'湖心亭',groups:['Domed rotunda'],
       eye:[13.4,2.77,-7.15],target:[18.2,3.49,-17.25]},
   ],

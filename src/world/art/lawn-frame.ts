@@ -1,12 +1,12 @@
-import { cloudBorder, gateOffset, directoryX } from '../cloud-border'
+import { cloudBorder, gateOffset, directoryX,lakeDirectory } from '../cloud-border'
 import * as T from 'three'
 import { Workshop } from './workshop'
 import { parkPlants } from './park-plants'
 
-export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number],cloud=false){
+export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number],cloud=false,lake=false){
   const g=w.group('Memorial meadow · hedge, four corner lights and directory',parent)
   g.position.set(...origin)
-  const plants=cloud?null:parkPlants(w,g)
+  const plants=cloud||lake?null:parkPlants(w,g)
   const grass=w.material(w.grass.clone());grass.color.set('#a9bb74')
   const bed=w.geometry(new T.PlaneGeometry(15.5,15.5))
   const uv=bed.getAttribute('uv')
@@ -42,7 +42,10 @@ export function lawnFrame(w:Workshop,parent:T.Group,origin:[number,number,number
     }
   }
   const sign=w.group('Lawn directory',g)
-  sign.position.set(directoryX(cloud),0,1.42)
+  if(lake){
+    sign.position.set(lakeDirectory.x,lakeDirectory.y,lakeDirectory.z)
+    sign.rotation.y=Math.PI/2
+  }else sign.position.set(directoryX(cloud),0,1.42)
   w.put(sign,w.box,w.stone,'#c8b18a',[0,.09,0],[1.69,.18,.63])
   for(const x of [-.57,.57])w.put(sign,w.box,w.stone,'#d9bd90',[x,.56,0],[.15,.94,.19])
   w.put(sign,w.box,w.brass,'#ab844d',[0,.98,0],[1.82,.81,.15])

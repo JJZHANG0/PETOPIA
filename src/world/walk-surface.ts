@@ -1,10 +1,11 @@
 import { loggiaEnd } from './cloud-architecture-layout'
-import { cloudBorder, gateOffset, directoryX } from './cloud-border'
+import { cloudBorder, gateOffset, directoryX, lakeDirectory } from './cloud-border'
 import { cloudFixtures } from './cloud-fixtures'
 import type { IslandId, Plot, Stage } from '../types'
-import { bankHeight, cloudMainland, edgeHeight, islandProfile, shoreWave } from './ground-shapes'
+import { bankHeight, insideManorSlope, cloudMainland, edgeHeight, islandProfile, shoreWave } from './ground-shapes'
 import { plazaFloor } from './plaza-map'
 import { lawnOrigins } from './places'
+import { besideMoonRail, moonArrival, moonRoadBankHeight, moonWalkHeight, westShoulderFloor } from './moonlake-walk'
 
 type Circle = readonly [x:number, z:number, radius:number]
 const clearance = .25
@@ -14,7 +15,7 @@ export function spawnFor(stage:Stage, island:IslandId) {
     case 'public': return {x:0, z:14.87}
     case 'gate': return {x:0, z:27.60}
     case 'cemetery': return {x:6.65, z:5.8}
-    case 'moonlake': return {x:-5.5, z:17.8}
+    case 'moonlake': return {...moonArrival}
     case 'city': return {x:.34, z:8}
     case 'lawn': {
       const [x,,z] = lawnOrigins[island]
@@ -71,11 +72,10 @@ function moonHeight(x:number,z:number) {
   for (let i=0;i<4;i++) a=Math.atan2(dz,dx-2*shoreWave(a)*Math.cos(a))
   const c=Math.cos(a)
   const offset=dx*c+dz*Math.sin(a)-(23+2*c*c)*shoreWave(a)
-  if (offset<.44 || offset>20) return null
-  if (Math.abs(x+15.6)<7.75 && Math.abs(z+38.5)<5.85) return null
-  if (Math.abs(x+4.87)<.9 && Math.abs(z-11.52)<1.4) return null
-  const ground=bankHeight(x,z,offset)
-  return offset<2.91?Math.max(ground,.573):ground
+  if (offset<.44)return westShoulderFloor(x,z)
+  if (offset>20) return null
+  if (insideManorSlope(x,z,-1.5)) return null
+  return moonRoadBankHeight(x,z,bankHeight(x,z,offset))
 }
 
 const cityBuildings:Circle[] = [
@@ -114,9 +114,12 @@ export function canPassMemorials(stage:Stage, island:IslandId, plots:readonly Pl
 export function groundAt(stage:Stage, island:IslandId, x:number, z:number):number|null {
   if (stage==='public' || stage==='gate') return plazaFloor(x,z)
   const [ox,oy,oz]=lawnOrigins[island], lx=Math.abs(x-ox), lz=Math.abs(z-oz+8)
-  if (Math.abs(x-ox-directoryX(island==='cloud-garden'))<1.15 && Math.abs(z-oz-1.42)<.56) return null
+  if(island==='moonlake'){
+    if(besideMoonRail(x,z))return null
+    if(Math.abs(x-ox-lakeDirectory.x)<.56 && Math.abs(z-oz-lakeDirectory.z)<1.15)return null
+  }else if(Math.abs(x-ox-directoryX(island==='cloud-garden'))<1.15 && Math.abs(z-oz-1.42)<.56) return null
   if (Math.abs(lx-7.7)<.6 && Math.abs(lz-7.7)<.6) return null
-  if(island==='cloud-garden'){
+  if(island==='cloud-garden'||(island==='moonlake'&&Math.max(lx,lz)<=cloudBorder.radius+.42)){
     const along=Math.min(lx,lz)
     // Allow a shallow overlap with foliage so the outer aisle remains usable
     // even when every plinth is present.
@@ -127,7 +130,11 @@ export function groundAt(stage:Stage, island:IslandId, x:number, z:number):numbe
     if(!inGate && edgeDistance<hedgeClearance)return null
   }
   if (lx<=7.75 && lz<=7.75) return oy+.001
-  if (island==='moonlake' && lx<=8.19 && lz<=8.18) return 1.95
+  if (island==='moonlake'){
+    const terrace=moonWalkHeight(x,z)
+    if(terrace!==null)return terrace
+    if(lx<=8.19 && lz<=8.18)return 1.95
+  }
   switch (island) {
     case 'cloud-garden': return cloudHeight(x,z)
     case 'moonlake': return moonHeight(x,z)

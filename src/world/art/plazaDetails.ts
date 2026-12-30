@@ -53,10 +53,12 @@ function pawPad(w:Workshop) {
   return relief(w,s,.038,.027)
 }
 
-function turnedLamp(w:Workshop) {
+function turnedLamp(w:Workshop,extension:number) {
   return lathe(w,[[0,0],[.22,0],[.23,.08],[.19,.13],[.17,.19],[.15,.20],
-    [.14,.3],[.11,.33],[.083,.39],[.062,1.75],[.083,1.78],[.079,1.85],
-    [.079,1.91],[.09,1.94],[.10,1.98],[.12,2],[.09,2.04],[.068,2.07],[.063,2.14],[0,2.14]],24)
+    [.14,.3],[.11,.33],[.083,.39],
+    ...[[.062,1.75],[.083,1.78],[.079,1.85],[.079,1.91],[.09,1.94],[.10,1.98],
+      [.12,2],[.09,2.04],[.068,2.07],[.063,2.14],[0,2.14]]
+      .map(([r,y]):[number,number]=>[r,y+extension])],24)
 }
 
 function flowerHead(w:Workshop) {
@@ -91,7 +93,7 @@ function flowerLeaves(w:Workshop) {
   return w.geometry(buffered(v,idx,c))
 }
 
-export function plazaParts(w:Workshop) {
+export function plazaParts(w:Workshop,shaftExtension=0) {
   const warm = w.material(new T.MeshStandardMaterial({color:0xfff0c2,emissive:0xffc765,emissiveIntensity:.72,roughness:.26}))
   const ivoryLight = w.material(new T.MeshStandardMaterial({color:0xfff3c5,emissive:0xffbb48,emissiveIntensity:.68,roughness:.3}))
   const alloy = w.material(new T.MeshPhysicalMaterial({roughness:.26,metalness:.61,clearcoat:.2,clearcoatRoughness:.38}))
@@ -100,7 +102,7 @@ export function plazaParts(w:Workshop) {
   const lampRoof=lathe(w,[[.02,0],[.2,.045],[.254,.09],[.263,.123],[.22,.14],[.11,.21],[.045,.27],
     [.047,.308],[.068,.335],[.052,.363],[.025,.383],[0,.424]],4)
   lampRoof.rotateY(Math.PI*.25)
-  const post=turnedLamp(w)
+  const post=turnedLamp(w,shaftExtension)
   const foot=lathe(w,[[0,0],[.13,0],[.14,.05],[.109,.085],[.098,.19],[.081,.32],
     [.077,.39],[.104,.40],[.099,.46],[0,.47]],12)
   const bollardShade=lathe(w,[[.105,0],[.127,.04],[.122,.135],[.084,.185],[.029,.235],[0,.26]],12)
@@ -146,11 +148,12 @@ export function plazaParts(w:Workshop) {
 
   function lamp(g:T.Group,x:number,z:number,s:number,bannerSide=0) {
     w.put(g,post,alloy,shades.iron,[x,0,z],[s,s,s])
-    lantern(g,x,s*2.12,z,s)
+    lantern(g,x,s*(2.12+shaftExtension),z,s)
     if(bannerSide) {
       const offset=bannerSide*.42
-      w.beam(g,[x,2.00*s,z],[x+(offset+bannerSide*.30)*s,2.00*s,z],.046*s,alloy,shades.dusk)
-      pennant(g,x+offset*s,1.96*s,z,s*.68)
+      const top=(2+shaftExtension)*s
+      w.beam(g,[x,top,z],[x+(offset+bannerSide*.30)*s,top,z],.046*s,alloy,shades.dusk)
+      pennant(g,x+offset*s,top-.04*s,z,s*.68)
     }
   }
 

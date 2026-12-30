@@ -20,12 +20,20 @@ export function shore(a:number,offset:number):[number,number,number] {
 }
 
 // The western terrace is an actual lawn site, aligned to the application plot grid.
+export const manorSite={x:-17.6,z:-44.5,yaw:.17}
+export function insideManorSlope(x:number,z:number,pad=0){
+  const dx=x-manorSite.x,dz=z-manorSite.z,c=Math.cos(manorSite.yaw),s=Math.sin(manorSite.yaw)
+  return Math.hypot((dx*c-dz*s)/(14.7+pad),(dx*s+dz*c)/(8.1+pad))<=1
+}
+
 export function bankHeight(x:number,z:number,offset:number) {
   if(offset<0)return .49+offset*1.05
   const inland=Math.max(0,offset-3)
   const slope=.52+Math.min(1.8,inland*.10)*(1+.28*Math.sin(x*.29+z*.24))
-  const manor=4.18*Math.exp(-Math.pow((x+15.6)/12.2,2)-Math.pow((z+38.5)/8.1,2))
+  const rise=Math.max(0,Math.min(1,(offset-5.2)/6))
+  const manor=rise*rise*(3-2*rise)*4.18*Math.exp(-Math.pow((x-manorSite.x)/12.2,2)-Math.pow((z-manorSite.z)/8.1,2))
   const lawn=Math.max(Math.abs(x+30)-7.9,Math.abs(z+6)-7.9)
   const t=Math.min(1,Math.max(0,lawn/2.9))
-  return 1.75+(slope+manor-1.75)*t*t*(3-2*t)
+  // Keep the natural hill below the manor's grass platform (4.86).
+  return Math.min(4.78,1.75+(slope+manor-1.75)*t*t*(3-2*t))
 }

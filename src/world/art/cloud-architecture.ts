@@ -83,14 +83,14 @@ export class CloudArchitecture {
     }
   }
 
-  railing(a:Point,b:Point) {
+  railing(a:Point,b:Point,continuation=false) {
     const w=this.w,g=this.group, dx=b[0]-a[0],dz=b[2]-a[2], L=Math.hypot(dx,dz),yaw=-Math.atan2(dz,dx)
-    const y=a[1],mid:Point=[(a[0]+b[0])*.5,y,(a[2]+b[2])*.5]
+    const rise=b[1]-a[1],mid:Point=[(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5]
     for(const [offset,h,th,col] of [[.10,.20,.39,sand],[.79,.12,.32,warm],[.90,.10,.41,pale]] as const)
-      w.put(g,w.box,w.stone,col,[mid[0],y+offset,mid[2]],[L,h,th],[0,yaw,0])
+      w.put(g,w.box,w.stone,col,[mid[0],mid[1]+offset,mid[2]],[Math.hypot(L,rise),h,th],[0,yaw,Math.atan2(rise,L)])
     const n=Math.ceil(L/.43)
-    for(let i=0;i<=n;i++) {
-      const t=i/n
+    for(let i=continuation?1:0;i<=n;i++) {
+      const t=i/n,y=a[1]+rise*t
       if(i%8===0 || i===n) {
         w.put(g,w.box,w.stone,cream,[a[0]+t*dx,y+.49,a[2]+t*dz],[.36,1,.36],[0,yaw,0])
         w.put(g,w.box,w.stone,pale,[a[0]+t*dx,y+1.02,a[2]+t*dz],[.46,.13,.46],[0,yaw,0])

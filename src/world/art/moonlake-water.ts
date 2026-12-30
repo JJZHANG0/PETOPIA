@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Workshop } from './workshop'
+import { boatHalfLength, hullSections } from './moonlake-boat'
 
 export function glowMap(w:Workshop) {
   const c=document.createElement('canvas');c.width=c.height=128
@@ -12,21 +13,44 @@ export function glowMap(w:Workshop) {
   return tex
 }
 
-export function moonWater(w:Workshop,parent:T.Group) {
+export function moonWater(w:Workshop,parent:T.Group,boat:T.Group) {
   // The shared sky supplies the moon and halo to both the eye and the reflected camera.
   const water=new Reflector(w.geometry(new T.CircleGeometry(1,144)),{
     textureWidth:640,textureHeight:448,multisample:0,clipBias:.004,
     shader:{
       name:'Moonlake rippled planar reflection',
-      uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},time:{value:0}},
-      vertexShader:`uniform mat4 textureMatrix;varying vec4 projection;varying vec3 world;
+      uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},time:{value:0},
+        worldToBoat:{value:new T.Matrix4()},sections:{value:hullSections}},
+      vertexShader:`uniform mat4 textureMatrix,worldToBoat;varying vec4 projection;varying vec3 world,localBoat;
         void main(){projection=textureMatrix*vec4(position,1.);world=(modelMatrix*vec4(position,1.)).xyz;
+          localBoat=(worldToBoat*vec4(world,1.)).xyz;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`uniform sampler2D tDiffuse;uniform float time;varying vec4 projection;varying vec3 world;
+      fragmentShader:`uniform sampler2D tDiffuse;uniform float time;varying vec4 projection;varying vec3 world,localBoat;
+        uniform vec3 sections[${hullSections.length}];
+        // Match the two triangles in each plank, halfway between the skins.
+        bool insideBoat(vec3 p){
+          if(abs(p.x)>=${boatHalfLength} || abs(p.z)>1.)return false;
+          float x=(p.x/${boatHalfLength}+1.)*${(hullSections.length-1)/2}.0;
+          int i=min(int(x),${hullSections.length-2});
+          float u=x-float(i);
+          vec3 a=sections[i],b=sections[i+1],section=mix(a,b,u);
+          float h=(p.y-section.x)/section.y;
+          if(h<=0. || h>=1.)return false;
+          float plank=floor(h*5.)*.2;
+          float low=plank+(h<plank+.014?0.:.014);
+          float high=plank+(h<plank+.014?.014:.2);
+          float dy=(h-low)*section.y/(high-low);
+          float width=section.z*pow(low,.57);
+          float left=min(dy/a.y,1.-u);
+          float right=max(0.,dy-(1.-u)*a.y)/b.y;
+          width+=(left*a.z+right*b.z)*(pow(high,.57)-pow(low,.57));
+          return abs(p.z)<width*.972;
+        }
         float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
         void main(){
+          if(insideBoat(localBoat))discard;
           vec2 st=world.xz;float t=time*.72;vec3 eye=normalize(cameraPosition-world);
           float gust=noise(st*vec2(.17,.29)+vec2(t*.09,0.));
           float wiggle=sin(st.y*6.2+st.x*.91+t+gust*2.8)*.50+sin(st.y*12.4-st.x*2.7+t*1.4)*.26+sin(st.y*24.4+st.x*3.4-t*2.1)*.16;
@@ -52,6 +76,7 @@ export function moonWater(w:Workshop,parent:T.Group) {
   const lastView=new T.Matrix4(),lastProjection=new T.Matrix4()
   let lastCapture=-Infinity
   water.onBeforeRender=(renderer,scene,camera,geometry,mat,group)=>{
+    material.uniforms.worldToBoat.value.copy(boat.matrixWorld).invert()
     const now=performance.now()
     if(now-lastCapture<160 && lastView.equals(camera.matrixWorld) && lastProjection.equals(camera.projectionMatrix))return
     capture(renderer,scene,camera,geometry,mat,group)

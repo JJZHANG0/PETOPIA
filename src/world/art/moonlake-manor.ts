@@ -1,9 +1,10 @@
+import { manorSite } from '../ground-shapes'
 import * as T from 'three'
 import { Workshop, buffered } from './workshop'
 
 export function moonManor(w:Workshop,parent:T.Group) {
   const g=w.group('Illuminated lakeside manor',parent)
-  g.position.set(-15.6,5.00,-38.5);g.rotation.y=.17
+  g.position.set(manorSite.x,5.00,manorSite.z);g.rotation.y=manorSite.yaw
   const stucco='#cdbca5',rim='#e9d5ba', dark='#596075',trim='#414b59'
   const glass=w.material(new T.MeshStandardMaterial({color:0xffe7ae,emissive:0xffc879,emissiveIntensity:1.7,roughness:.34}))
   function block(x:number,y:number,z:number,sx:number,sy:number,sz:number,col:string,mat:T.Material=w.stone) {
@@ -27,7 +28,10 @@ export function moonManor(w:Workshop,parent:T.Group) {
     block(x,y-height*.5-.065,z+.05,width+.24,.09,.17,rim)
   }
   const mount=w.geometry(new T.CylinderGeometry(1,1.50,1,52))
-  w.put(g,mount,w.grass,'#78855a',[0,-2.50,0],[9.8,4.72,5.4])
+  const slope=w.group('Manor grass slope',g)
+  slope.position.y=-2.50
+  slope.scale.set(9.8,4.72,5.4)
+  w.put(slope,mount,w.grass,'#78855a',[0,0,0],[1,1,1])
   block(0,-.48,0,16.6,.67,7.3,'#b6a792')
   block(0,-.20,0,16.5,.45,7.1,'#a9a18d')
   block(0,1.52,0,12.6,3.1,4.2,stucco)

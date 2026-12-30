@@ -1,3 +1,4 @@
+import {gardenPlants} from './garden-plants'
 import type { Meadow } from './cloud-meadow'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -83,12 +84,16 @@ export function cloudFlora(w:Workshop,parent:T.Group,west:Point[],loggia:Point[]
     if(key!=='magnolia')rows.push(...meadow[key])
     return rows
   }
+  const trees=gardenPlants(w,group,147)
+  for(const [x,y,z,s,yaw] of meadow.juniper)trees.add('juniper',x,y,z,s,yaw)
+  trees.finish()
   function populate({scene}:{scene:T.Group}){
     const active=group.parent===parent
     scene.traverse(model=>{
       if(!(model instanceof T.Mesh))return
       model.material.dispose()
       if(!active){model.geometry.dispose();return}
+      if(model.name==='juniper'){model.geometry.dispose();return}
       const geo=w.geometry(model.geometry)
 
       const key=model.name as Plant|keyof Meadow

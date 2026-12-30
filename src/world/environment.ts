@@ -160,7 +160,7 @@ export function buildEnvironment(scene:T.Scene, shadowChanged:()=>void) {
       scene.add(w.root)
       const construct=key==='moonlake'?buildMoonlake:key==='petopia-city'?buildPetopiaCity:buildCloudIsle
       const environment=construct(w,w.root,shadowChanged)
-      const lawn=lawnFrame(w,w.root,lawnOrigins[key],key==='cloud-garden')
+      const lawn=lawnFrame(w,w.root,lawnOrigins[key],key==='cloud-garden',key==='moonlake')
       const landmarks:T.Object3D[]=[], follows=new Map<string,T.Object3D>()
       for(const item of landmarksFor(key)){
         for(const name of item.groups){
