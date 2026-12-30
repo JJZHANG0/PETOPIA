@@ -111,7 +111,8 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
     if(action.paused)done(true)
   }
 
-  function update(dt: number, direction: T.Vector3, jump: boolean) {
+  function update(dt: number, direction: T.Vector3, jump: boolean,
+    guided?:{dx:number,dz:number,stride:number,brisk:boolean}) {
     dt = T.MathUtils.clamp(dt, 0, .10)
     if(visit)return updateVisit(dt)
     const x = position.x, z = position.z, y = position.y
@@ -120,7 +121,14 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
       airborne = true
       verticalSpeed = jumpSpeed
     }
-    if (direction.lengthSq()) {
+    if (guided) {
+      speed = introLeft = 0
+      const distance = Math.hypot(guided.dx,guided.dz)
+      if (distance && guided.stride) {
+        const fraction = Math.min(1,guided.stride/distance)
+        move(guided.dx*fraction,guided.dz*fraction)
+      }
+    } else if (direction.lengthSq()) {
       speed = Math.min(jogSpeed, speed + 6 * dt)
       move(direction.x * speed * dt, direction.z * speed * dt)
     } else {
@@ -144,9 +152,10 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
 
     const pace = dt > 0 ? Math.hypot(position.x - x, position.z - z) / dt : 0
     if (person) {
-      face(person, position.x - x, position.z - z, dt)
+      face(person, guided?.dx ?? position.x - x, guided?.dz ?? position.z - z, dt)
+      if (guided && yaw!==person.model.rotation.y) shadowDirty=true
       yaw = person.model.rotation.y
-      const gait = airborne ? 'Jump' : pace < .02 ? 'Idle' : pace > .88 ? 'Run' : 'Walk'
+      const gait = airborne ? 'Jump' : pace < .02 ? 'Idle' : (guided?.brisk ?? pace > .88) ? 'Run' : 'Walk'
       const scale = gait === 'Run' ? pace / runReferenceSpeed : gait === 'Walk' ? pace * 1.09 / (.4 * 1.08) : 1
       animate(person, gait, scale, dt, motion.matches)
     }
@@ -194,6 +203,7 @@ export function loadCast(parent: T.Group, initial: VisitorStyle, shadowChanged: 
   style(initial)
   return {
     position, stage: enter, style, update, stopVisit, models,
+    get airborne() { return airborne },
     // Only the newcomer yields the shared spawn. Never reposition someone already exploring.
     spaceAtEntrance(peers:readonly {x:number,z:number}[]) {
       const spawn=spawnFor(stage,island)

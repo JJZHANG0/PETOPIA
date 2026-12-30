@@ -11,6 +11,8 @@ import { lawnOrigins } from './places'
 import type { MemorialAction } from './art/visitor-care'
 import { loadCast, type VisitorStyle } from './art/cast'
 import { plazaExit } from './plaza-map'
+import { mountShopHint } from './shop-trigger'
+import { shopVisit } from './shop-visit'
 import { joinPlaza, type PresenceStatus } from './plaza-presence'
 import { freeCamera } from './free-camera'
 import { visitorInput } from './visitor-input'
@@ -69,9 +71,11 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     camera.focus(stage,data.find(plot=>plot.id===selected),true,island)
     done(ok)
   }
-  const available=()=>visitors.visible && !visitDone && !document.hidden &&
+  let shopping=false
+  const available=()=>!shopping && visitors.visible && !visitDone && !document.hidden &&
     !canvas.closest('[inert]') && handlers.canWalk()
   const input=visitorInput(canvas,()=>!camera.inspection && available(),listeners.signal)
+  const shopHint=mountShopHint(canvas)
   const fly=freeCamera(canvas,camera.camera,available,active=>{
     input.clear()
     down=undefined
@@ -84,6 +88,16 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   hovered.rotation.x = -Math.PI / 2
   hovered.visible = false
   scene.add(hovered)
+  const shopPlayer=()=> (stage==='public' || stage==='gate') && !fly.lens && available() &&
+    !party?.airborne ? party?.position : undefined
+  const shop=shopVisit(canvas,listeners.signal,shopPlayer,active=>{
+    shopping=active
+    camera.controls.enabled=!active
+    input.clear()
+    down=undefined
+    hovered.visible=false
+    shopHint.update()
+  })
   function resize() {
     const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 700 ? 1.3 : 1.55))
@@ -162,8 +176,10 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
   }, listen)
   canvas.addEventListener('pointerleave', () => { hovered.visible = false }, listen)
   canvas.addEventListener('webglcontextlost', event => {
+    shop.exit()
     event.preventDefault()
     renderer.setAnimationLoop(null)
+    shopHint.update()
     endVisit(false)
     leavePlaza()
     handlers.fail()
@@ -176,17 +192,18 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     const dt = previousFrame ? Math.min(.1, Math.max(0, (now - previousFrame) / 1000)) : 0
     previousFrame = now
     if (party && visitors.visible) {
-      if (fly.lens || !handlers.canWalk()) input.clear()
+      if (shopping || fly.lens || !handlers.canWalk()) input.clear()
       const direction = input.direction(camera.controls.getAzimuthalAngle())
       const jump = input.takeJump()
       if (jump || direction.lengthSq()) camera.followVisitor(party.position)
-      party.update(dt, direction, jump)
+      party.update(dt, direction, jump, shop.step(dt,party.position))
       shade.update(stage,island)
       if ((stage==='public' || stage==='gate') && direction.lengthSq()) {
         const destination = plazaExit(party.position.x,party.position.z)
         if (destination) handlers.pick({kind:'island',island:destination})
       }
     }
+    shopHint.update(shopPlayer())
     plaza?.update(dt,motion.matches)
     env.active?.update(motion.matches ? 0 : now / 1000)
     sky.update(motion.matches ? 0 : dt)
@@ -219,6 +236,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
       plots.select(data.find(p => p.id === selected))
     },
     focus(next: Stage, id: string | null, instant = false, activeIsland:IslandId = 'cloud-garden', landmarkId?:string|null) {
+      if(next!==stage || island!==activeIsland || id || landmarkId)shop.exit()
       endVisit()
       if(next!==stage || island!==activeIsland || id || landmarkId)fly.stop()
       const keepFollowing = camera.followingVisitor && stage === next && island === activeIsland && !id && !landmarkId
@@ -271,6 +289,7 @@ export function createViewer(canvas: HTMLCanvasElement, handlers: Handlers) {
     },
     camera(action: CameraCommand) { if(fly.lens)fly.command(action); else camera.command(action) },
     dispose() {
+      shopHint.dispose()
       renderer.setAnimationLoop(null)
       endVisit()
       fly.stop()

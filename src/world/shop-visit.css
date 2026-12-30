@@ -1,0 +1,98 @@
+.shop-visit {
+  margin:auto; padding:30px 42px; border:1px solid #ebd8be; border-radius:24px;
+  background:#fff9ed; color:#694833; text-align:center; box-shadow:0 16px 65px #40261545;
+}
+.shop-visit::backdrop { background:#37291f60; backdrop-filter:blur(5px) }
+.shop-visit h2 { margin:0; font-size:22px }
+.shop-visit p { margin:10px 0 22px; font-size:14px; color:#92694c }
+.shop-visit button { background:#93603e; color:#fff9ed; border-radius:24px; padding:10px 18px }
+.shop-visit kbd {
+  display:inline-block; margin-left:6px; padding:1px 7px; border-radius:5px;
+  background:#fff9ed; color:#694833; font:700 14px/1.45 system-ui;
+}
+.shop-visit[data-phase=entering] {
+  margin-bottom:calc(var(--footer-h) + 16px); padding:0; border:none; background:transparent;
+}
+.shop-visit[data-phase=entering]::backdrop { background:transparent; backdrop-filter:none }
+.shop-visit[data-phase=entering] :is(h2,.shop-counter) { display:none }
+
+.shop-exit .icon {display:none}
+.shop-visit.stocked[data-phase=inside] {
+  width:min(984px,95vw); max-width:96vw; max-height:94dvh; padding:24px; text-align:left;
+}
+.stocked[data-phase=inside] h2 {padding-left:56px; line-height:28px}
+.stocked[data-phase=inside] .shop-exit {
+  position:absolute; right:24px; top:29px; display:flex; align-items:center; gap:6px;
+  padding:0; background:none; color:#694833;
+}
+.stocked[data-phase=inside] .shop-exit span {display:none}
+.stocked[data-phase=inside] .shop-exit .icon {display:block; background:#f4e6d1; padding:8px; width:34px; height:34px; border-radius:50%}
+.stocked[data-phase=inside] kbd {border:1px solid #dfc6a7}
+.counter-intro {margin:3px 0 18px; padding-left:56px; font-size:13px; color:#865c40}
+.counter-intro .icon {position:absolute; top:25px; left:24px; width:44px; height:46px; padding:8px; border-radius:15px; background:#f4e6d1}
+.counter-balance {position:absolute; top:29px; right:134px; padding:7px 14px; border-radius:20px; background:#f5ead8; font-size:14px}
+.counter-balance strong {margin:0 4px; font-variant-numeric:tabular-nums}
+.counter-body {display:grid; grid-template-columns:14% 1fr 34%; gap:18px; padding-top:18px; border-top:1px dashed #d9bc99}
+.counter-tabs {display:flex; flex-direction:column; gap:8px}
+.counter-tabs button {display:flex; align-items:center; gap:9px; padding:12px 14px; background:none; color:#775039; font-size:15px}
+.counter-tabs button[aria-pressed=true] {background:#93603e; color:#fff9ed}
+.counter-stock {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:12px; padding:4px; overflow:auto; max-height:68dvh}
+.counter-stock button {
+  position:relative; background:#fffefa; border:1px solid #ebd8be; border-radius:18px;
+  color:#694833; font-size:15px; padding:12px 6px;
+}
+.counter-stock button[aria-pressed=true] {outline:2px solid #93603e; outline-offset:2px}
+.counter-stock .bag-art {width:min(90%,clamp(108px,19dvh,162px)); margin:4px auto}
+.counter-stock small {display:block; margin-top:5px; color:#86542e; font-size:13px}
+.counter-stock .icon,.counter-detail .icon {width:16px; height:16px; margin-right:4px; vertical-align:-3px}
+.counter-detail {background:#f6ebd9; border-radius:18px; padding:16px 18px 6px; min-width:0}
+.counter-preview .bag-art {width:min(90%,clamp(120px,24dvh,202px)); margin:auto}
+.counter-info h3 {margin:6px 0; font-size:19px}
+.counter-info p {margin:6px 0 12px; min-height:3.2em; line-height:1.6; font-size:14px; color:#775039}
+.counter-info div {font-size:13px; font-weight:600}
+.counter-owned {float:right; font-weight:400}
+.counter-order {display:flex; gap:6px; align-items:center; margin:12px 0; padding-top:12px; border-top:1px solid #e3ccaf; font-size:14px}
+.counter-order button {padding:8px; background:#fff9ed; color:#694833; border-radius:10px}
+.counter-order .icon {margin:0}
+.counter-order button:first-child {margin-left:auto}
+.counter-order output {width:30px; text-align:center; font-weight:700}
+.counter-buy {display:flex; justify-content:space-between; align-items:center; width:100%; font-weight:600; font-size:15px}
+.counter-note {min-height:29px; padding-top:6px; text-align:center; font-size:13px; color:#815033}
+.shop-counter button:disabled {cursor:not-allowed}
+@media(hover:hover) {
+  .counter-stock button:hover {filter:brightness(.97)}
+  .counter-tabs button[aria-pressed=false]:hover {background:#f4e6d1}
+  .counter-buy:enabled:hover {background:#78492e}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .stocked[data-phase=inside] {animation:counter-open .3s ease-out}
+  @keyframes counter-open {from {opacity:0;transform:scale(.95)}}
+}
+@media(max-width:840px) {
+  .shop-visit.stocked[data-phase=inside] {padding:14px}
+  .stocked[data-phase=inside] h2 {padding:0; font-size:18px}
+  .counter-intro {padding:0; margin:3px 0 10px; font-size:12px}
+  .counter-intro .icon,.stocked[data-phase=inside] kbd {display:none}
+  .stocked[data-phase=inside] .shop-exit {right:12px;top:12px}
+  .counter-balance {right:54px; top:14px; font-size:12px; padding:5px 8px}
+  .counter-body {grid-template-columns:1fr 1fr; gap:10px; padding-top:10px}
+  .counter-tabs {flex-direction:row; grid-column:1/-1; gap:2px; justify-content:space-between}
+  .counter-tabs button {font-size:13px; padding:8px; gap:4px}
+  .counter-tabs .icon {width:16px;height:16px}
+}
+@media(max-width:600px) {
+  .counter-body {display:flex; flex-direction:column}
+  .counter-stock {gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .counter-stock button {padding:6px 0; font-size:12px; border-radius:12px}
+  .counter-stock .bag-art {width:min(90%,72px); margin:2px auto}
+  .counter-stock small {font-size:11px; margin-top:2px}
+  .counter-stock .icon {display:none}
+  .counter-detail {padding:10px 12px 4px}
+  .counter-preview .bag-art {width:105px}
+  .counter-info h3 {font-size:17px}
+  .counter-info p {font-size:13px; min-height:0}
+}
+@media(max-height:550px) {
+  .counter-stock {max-height:none}
+  .counter-preview .bag-art {width:96px}
+}

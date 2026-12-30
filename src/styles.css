@@ -19,6 +19,18 @@ body { overflow: hidden; -webkit-text-size-adjust: 100% }
 #app { position: relative; height: 100dvh; min-height: 200px; overflow: hidden; isolation: isolate; background: #dbe1d2 }
 #world { display: block; width: 100%; height: calc(100% - var(--header-h) - var(--footer-h)); position: absolute; inset: var(--header-h) 0 auto; touch-action: none; outline-offset: -4px }
 #ui { position: absolute; inset: 0; pointer-events: none }
+.shop-hint {
+  position:absolute; left:50%; bottom:calc(var(--footer-h) + 9vh); transform:translateX(-50%);
+  pointer-events:none; text-align:center; white-space:nowrap; color:#fff9ed;
+  background:#694833f2; border:1px solid #d9bc99; border-radius:18px;
+  padding:10px 22px 12px; box-shadow:0 5px 18px #40261545; font-size:14px;
+}
+.shop-hint strong { display:block; margin-bottom:6px; color:#f5ead8; font-size:16px }
+.shop-hint kbd { display:inline-block; padding:1px 7px; border-radius:5px; background:#fff9ed; color:#694833; font:700 14px/1.45 system-ui }
+body:has(dialog[open]) .shop-hint { display:none }
+@media(max-width:760px) {
+  .shop-hint { bottom:auto; top:calc(var(--header-h) + 18px); padding:7px 14px }
+}
 button, input, select, textarea, summary { font: inherit; color: inherit }
 button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent }
 button:disabled { cursor: wait; opacity: .58 }
